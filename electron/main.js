@@ -727,19 +727,28 @@ ipcMain.handle(
 );
 
 ipcMain.handle('get-customer-ledger', (event, customerId) => {
-  return db
-    .prepare(
-      `
-    SELECT l.*, u.username as user_name 
-    FROM customer_ledger l
-    LEFT JOIN users u ON l.user_id = u.id
-    WHERE l.customer_id = ? 
-    ORDER BY l.id ASC
-  `,
-    )
-    .all(customerId);
+  try {
+    const query = `
+      SELECT 
+        l.*, 
+        u.username as user_name,
+        GROUP_CONCAT(i.name || ' (x' || sl.qty || ')', ', ') as item_name,
+        SUM(sl.qty) as qty
+      FROM customer_ledger l
+      LEFT JOIN users u ON l.user_id = u.id
+      LEFT JOIN sales s ON l.reference_id = s.id AND l.transaction_type = 'SALE'
+      LEFT JOIN sale_lines sl ON s.id = sl.sale_id
+      LEFT JOIN items i ON sl.item_id = i.id
+      WHERE l.customer_id = ? 
+      GROUP BY l.id
+      ORDER BY l.id ASC
+    `;
+    return db.prepare(query).all(customerId);
+  } catch (err) {
+    console.error('Error fetching customer ledger:', err);
+    return [];
+  }
 });
-
 ipcMain.handle(
   'record-customer-payment',
   (event, { customer_id, amount, payment_method, notes, currentUser }) => {
@@ -1072,25 +1081,26 @@ ipcMain.handle(
 );
 
 ipcMain.handle('get-supplier-ledger', (event, supplierId) => {
-  return db
-    .prepare(
-      `
-      SELECT
-        l.*,
-        u.username AS user_name,
-        i.name AS item_name,
-        pl.qty_received AS qty
+  try {
+    const query = `
+      SELECT 
+        l.*, 
+        u.username as user_name,
+        GROUP_CONCAT(i.name || ' (x' || pl.qty_received || ')', ', ') as item_name,
+        SUM(pl.qty_received) as qty
       FROM supplier_ledger l
       LEFT JOIN users u ON l.user_id = u.id
-      LEFT JOIN purchase_lines pl
-        ON l.transaction_type = 'PURCHASE'
-        AND l.reference_id = pl.id
+      LEFT JOIN purchase_lines pl ON l.reference_id = pl.id AND l.transaction_type = 'PURCHASE'
       LEFT JOIN items i ON pl.item_id = i.id
-      WHERE l.supplier_id = ?
+      WHERE l.supplier_id = ? 
+      GROUP BY l.id
       ORDER BY l.id ASC
-      `,
-    )
-    .all(supplierId);
+    `;
+    return db.prepare(query).all(supplierId);
+  } catch (err) {
+    console.error('Error fetching supplier ledger:', err);
+    return [];
+  }
 });
 
 ipcMain.handle(

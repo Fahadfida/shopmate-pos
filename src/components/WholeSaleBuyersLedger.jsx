@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getIpc } from '../utils/ipc';
-
+import { TransactionModal, ModalDataPoint } from './ui/TransactionModal';
 // ─────────────────────────────────────────────────────────────
 // Helpers
 // ─────────────────────────────────────────────────────────────
@@ -629,7 +629,7 @@ export default function KhataLedger({ currentUser, showToast }) {
   const totalCredit = ledgerEntries.reduce((s, e) => s + (e.credit || 0), 0);
   const currentBalance = selectedCustomer?.balance || 0;
 
-  const ledgerGridTemplate = '0.95fr 2.7fr 0.9fr 1fr 1fr 1fr 0.4fr';
+  const ledgerGridTemplate = '0.9fr 2.7fr 0.85fr 0.5fr 1fr 1fr 1fr 0.4fr';
 
   if (loading) {
     return (
@@ -1293,6 +1293,7 @@ export default function KhataLedger({ currentUser, showToast }) {
               <span>Date</span>
               <span>Transaction / Particulars</span>
               <span>Type</span>
+              <span style={{ textAlign: 'center' }}>Qty</span>
               <span style={{ textAlign: 'right' }}>Debit +</span>
               <span style={{ textAlign: 'right' }}>Credit −</span>
               <span style={{ textAlign: 'right' }}>Balance</span>
@@ -1424,6 +1425,17 @@ export default function KhataLedger({ currentUser, showToast }) {
                       </span>
                     </div>
 
+                    {/* 👇 NEW: Quantity Cell 👇 */}
+                    <span
+                      className="monospace tabular"
+                      style={{
+                        textAlign: 'center',
+                        fontWeight: 600,
+                        color: 'var(--ink-fg)',
+                      }}
+                    >
+                      {entry.qty || 1}
+                    </span>
                     {/* Debit */}
                     <span
                       className="monospace tabular"
@@ -1737,527 +1749,264 @@ export default function KhataLedger({ currentUser, showToast }) {
         </Modal>
       )}
 
-      {/* ────────── TRANSACTION DETAIL / EDIT / DELETE CARD MODAL ────────── */}
+      {/* VIEW / EDIT MODAL */}
       {selectedRecord && (
-        <div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) closeRecordModal();
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.6)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-            zIndex: 60,
-          }}
+        <TransactionModal
+          isOpen={!!selectedRecord}
+          onClose={closeRecordModal}
+          title={selectedRecord.description || 'Khata Entry'}
+          badgeLabel={
+            selectedRecord.debit > 0 ? 'UDHAAR (DEBIT)' : 'JAMA (CREDIT)'
+          }
+          badgeColor={
+            selectedRecord.debit > 0
+              ? 'var(--ink-danger)'
+              : 'var(--ink-success)'
+          }
+          idLabel={`#${selectedRecord.id}`}
+          onDelete={() => handleDeleteRecord(selectedRecord.id)}
+          onEdit={() => setIsRecordEditMode(true)}
+          editLabel="Edit Record"
         >
+          {/* AMOUNT, QTY & BALANCE BANNER */}
           <div
             style={{
-              width: '100%',
-              maxWidth: '520px',
-              background: 'var(--ink-0)',
-              borderRadius: '14px',
-              border: '1px solid var(--ink-3)',
-              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.28)',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr 1fr',
+              gap: '12px',
             }}
           >
-            {/* CARD HEADER */}
+            {/* 1. Amount */}
             <div
               style={{
-                padding: '18px 22px',
+                padding: '14px 16px',
+                borderRadius: '10px',
                 background: 'var(--ink-1)',
-                borderBottom: '1px solid var(--ink-3)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                gap: '12px',
+                border: '1px solid var(--ink-3)',
               }}
             >
-              <div
-                style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}
-              >
-                <div
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                >
-                  <span
-                    style={{
-                      padding: '3px 8px',
-                      borderRadius: '5px',
-                      fontSize: '0.7rem',
-                      fontWeight: 600,
-                      background:
-                        (selectedRecord.debit || 0) > 0
-                          ? 'rgba(239, 68, 68, 0.12)'
-                          : 'rgba(16, 185, 129, 0.12)',
-                      color:
-                        (selectedRecord.debit || 0) > 0
-                          ? 'var(--ink-danger, #ef4444)'
-                          : 'var(--ink-success, #10b981)',
-                      border:
-                        (selectedRecord.debit || 0) > 0
-                          ? '1px solid rgba(239, 68, 68, 0.28)'
-                          : '1px solid rgba(16, 185, 129, 0.28)',
-                    }}
-                  >
-                    {(selectedRecord.debit || 0) > 0
-                      ? 'UDHAAR (DEBIT)'
-                      : 'JAMA (CREDIT)'}
-                  </span>
-                  {selectedRecord.id && (
-                    <span
-                      className="monospace"
-                      style={{
-                        fontSize: '0.72rem',
-                        color: 'var(--ink-fg-3)',
-                      }}
-                    >
-                      #{selectedRecord.id}
-                    </span>
-                  )}
-                </div>
-                <h3
-                  style={{
-                    margin: 0,
-                    fontSize: '1.06rem',
-                    fontWeight: 600,
-                    color: 'var(--ink-fg)',
-                    lineHeight: 1.35,
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  {isRecordEditMode
-                    ? 'Edit Khata Record'
-                    : selectedRecord.description || 'Transaction Details'}
-                </h3>
-              </div>
-
-              <button
-                onClick={closeRecordModal}
-                aria-label="Close modal"
-                style={{
-                  background: 'var(--ink-0)',
-                  border: '1px solid var(--ink-3)',
-                  color: 'var(--ink-fg-2)',
-                  borderRadius: '8px',
-                  width: '32px',
-                  height: '32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <CloseIcon />
-              </button>
+              <ModalDataPoint
+                label={
+                  selectedRecord.debit > 0
+                    ? 'Amount Owed (+)'
+                    : 'Amount Paid (−)'
+                }
+                value={`Rs. ${(selectedRecord.debit || selectedRecord.credit || 0).toLocaleString()}`}
+                isMonospace
+                isHighlight
+                highlightColor={
+                  selectedRecord.debit > 0
+                    ? 'var(--ink-danger)'
+                    : 'var(--ink-success)'
+                }
+              />
             </div>
 
-            {/* VIEW MODE VS EDIT MODE */}
-            {!isRecordEditMode ? (
+            {/* 2. Quantity (NEW) */}
+            <div
+              style={{
+                padding: '14px 16px',
+                borderRadius: '10px',
+                background: 'var(--ink-1)',
+                border: '1px solid var(--ink-3)',
+              }}
+            >
+              <ModalDataPoint
+                label="Quantity"
+                value={selectedRecord.qty || 1}
+                isMonospace
+                isHighlight
+              />
+            </div>
+
+            {/* 3. Balance */}
+            <div
+              style={{
+                padding: '14px 16px',
+                borderRadius: '10px',
+                background: 'var(--ink-1)',
+                border: '1px solid var(--ink-3)',
+              }}
+            >
+              <ModalDataPoint
+                label="Balance After"
+                value={`Rs. ${(selectedRecord.balance_after || 0).toLocaleString()}`}
+                isMonospace
+                isHighlight
+              />
+            </div>
+          </div>
+          {/* METADATA GRID */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '14px',
+              padding: '14px 16px',
+              borderRadius: '10px',
+              background: 'var(--ink-1)',
+              border: '1px solid var(--ink-3)',
+            }}
+          >
+            <ModalDataPoint
+              label="Party Name"
+              value={selectedCustomer?.name || 'N/A'}
+            />
+            <ModalDataPoint
+              label="Date Recorded"
+              value={
+                selectedRecord.created_at
+                  ? selectedRecord.created_at.substring(0, 16).replace('T', ' ')
+                  : selectedRecord.date
+              }
+            />
+            <ModalDataPoint
+              label="Inventory Item"
+              value={selectedRecord.item_name || 'Manual Entry'}
+            />
+            <ModalDataPoint
+              label="Operator"
+              value={currentUser?.username || 'Manager'}
+            />
+          </div>
+
+          {/* FULL NOTES */}
+          <div
+            style={{
+              padding: '14px 16px',
+              borderRadius: '10px',
+              background: 'var(--ink-1)',
+              border: '1px solid var(--ink-3)',
+            }}
+          >
+            <ModalDataPoint
+              label="Particulars / Notes"
+              value={selectedRecord.description || 'No additional notes.'}
+            />
+          </div>
+
+          {/* INLINE EDIT FORM */}
+          {isRecordEditMode && (
+            <form
+              onSubmit={handleEditRecord}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                paddingTop: '12px',
+                borderTop: '1px solid var(--ink-3)',
+                marginTop: '8px',
+              }}
+            >
+              <div>
+                <label
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 500,
+                    color: 'var(--ink-fg-2)',
+                    display: 'block',
+                    marginBottom: '4px',
+                  }}
+                >
+                  Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--ink-3)',
+                    background: 'var(--ink-0)',
+                    color: 'var(--ink-fg)',
+                    fontSize: '0.82rem',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    outline: 'none',
+                  }}
+                  value={entryData.date}
+                  onChange={(e) =>
+                    setEntryData({ ...entryData, date: e.target.value })
+                  }
+                />
+              </div>
+              <div>
+                <label
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 500,
+                    color: 'var(--ink-fg-2)',
+                    display: 'block',
+                    marginBottom: '4px',
+                  }}
+                >
+                  Notes / Particulars
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '6px',
+                    border: '1px solid var(--ink-3)',
+                    background: 'var(--ink-0)',
+                    color: 'var(--ink-fg)',
+                    fontSize: '0.82rem',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    outline: 'none',
+                    resize: 'vertical',
+                  }}
+                  value={entryData.notes}
+                  onChange={(e) =>
+                    setEntryData({ ...entryData, notes: e.target.value })
+                  }
+                />
+              </div>
               <div
                 style={{
-                  padding: '22px',
                   display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
+                  gap: '8px',
+                  justifyContent: 'flex-end',
+                  marginTop: '4px',
                 }}
               >
-                {/* AMOUNT & BALANCE BANNER */}
-                <div
+                <button
+                  type="button"
+                  onClick={() => setIsRecordEditMode(false)}
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '12px',
-                  }}
-                >
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '10px',
-                      background: 'var(--ink-1)',
-                      border: '1px solid var(--ink-3)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '0.68rem',
-                        textTransform: 'uppercase',
-                        fontWeight: 600,
-                        color: 'var(--ink-fg-3)',
-                        letterSpacing: '0.03em',
-                      }}
-                    >
-                      {(selectedRecord.debit || 0) > 0
-                        ? 'Debit Amount (+)'
-                        : 'Credit Amount (−)'}
-                    </div>
-                    <div
-                      className="monospace tabular"
-                      style={{
-                        fontSize: '1.15rem',
-                        fontWeight: 700,
-                        marginTop: '4px',
-                        color:
-                          (selectedRecord.debit || 0) > 0
-                            ? 'var(--ink-danger)'
-                            : 'var(--ink-success)',
-                      }}
-                    >
-                      {fmt(selectedRecord.debit || selectedRecord.credit || 0)}
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      padding: '14px 16px',
-                      borderRadius: '10px',
-                      background: 'var(--ink-1)',
-                      border: '1px solid var(--ink-3)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '0.68rem',
-                        textTransform: 'uppercase',
-                        fontWeight: 600,
-                        color: 'var(--ink-fg-3)',
-                        letterSpacing: '0.03em',
-                      }}
-                    >
-                      Balance After
-                    </div>
-                    <div
-                      className="monospace tabular"
-                      style={{
-                        fontSize: '1.15rem',
-                        fontWeight: 700,
-                        marginTop: '4px',
-                        color: 'var(--ink-fg)',
-                      }}
-                    >
-                      {fmt(selectedRecord.balance_after)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* METADATA GRID */}
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '14px',
-                    padding: '14px 16px',
-                    borderRadius: '10px',
-                    background: 'var(--ink-1)',
+                    padding: '8px 16px',
+                    background: 'var(--ink-0)',
                     border: '1px solid var(--ink-3)',
-                    fontSize: '0.82rem',
+                    color: 'var(--ink-fg-2)',
+                    borderRadius: '7px',
+                    fontSize: '0.78rem',
+                    fontWeight: 500,
+                    cursor: 'pointer',
                   }}
                 >
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        color: 'var(--ink-fg-3)',
-                        marginBottom: '3px',
-                      }}
-                    >
-                      Wholesale Party
-                    </div>
-                    <div style={{ fontWeight: 600, color: 'var(--ink-fg)' }}>
-                      {selectedCustomer?.name || 'N/A'}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        color: 'var(--ink-fg-3)',
-                        marginBottom: '3px',
-                      }}
-                    >
-                      Date Recorded
-                    </div>
-                    <div
-                      className="monospace"
-                      style={{ fontWeight: 500, color: 'var(--ink-fg)' }}
-                    >
-                      {selectedRecord.created_at
-                        ? selectedRecord.created_at
-                            .replace('T', ' ')
-                            .substring(0, 19)
-                        : 'N/A'}
-                    </div>
-                  </div>
-                </div>
-
-                {/* FULL PARTICULARS */}
-                <div
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
                   style={{
-                    padding: '14px 16px',
-                    borderRadius: '10px',
-                    background: 'var(--ink-1)',
-                    border: '1px solid var(--ink-3)',
+                    padding: '8px 20px',
+                    background: 'var(--brand-primary)',
+                    border: 'none',
+                    color: '#fff',
+                    borderRadius: '7px',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
                   }}
                 >
-                  <div
-                    style={{
-                      fontSize: '0.7rem',
-                      color: 'var(--ink-fg-3)',
-                      marginBottom: '6px',
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.03em',
-                    }}
-                  >
-                    Particulars / Notes
-                  </div>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '0.84rem',
-                      lineHeight: 1.5,
-                      color: 'var(--ink-fg)',
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                    }}
-                  >
-                    {selectedRecord.description ||
-                      'No additional notes recorded.'}
-                  </p>
-                </div>
-
-                {/* INLINE DELETE CONFIRMATION */}
-                {confirmDelete === selectedRecord.id && (
-                  <div
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '8px',
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      border: '1px solid rgba(239, 68, 68, 0.35)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: '0.78rem',
-                        color: 'var(--ink-danger)',
-                        fontWeight: 500,
-                      }}
-                    >
-                      Delete this record and recalculate party balance?
-                    </span>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete(null)}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '6px',
-                          border: '1px solid var(--ink-3)',
-                          background: 'var(--ink-0)',
-                          color: 'var(--ink-fg)',
-                          fontSize: '0.75rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isSaving}
-                        onClick={() => handleDeleteRecord(selectedRecord.id)}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: '6px',
-                          border: 'none',
-                          background: 'var(--ink-danger)',
-                          color: '#fff',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {isSaving ? 'Deleting…' : 'Confirm delete'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* CARD FOOTER ACTIONS */}
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingTop: '10px',
-                    borderTop: '1px solid var(--ink-3)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(selectedRecord.id)}
-                    style={{
-                      padding: '8px 14px',
-                      borderRadius: '7px',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      background: 'rgba(239, 68, 68, 0.08)',
-                      color: 'var(--ink-danger)',
-                      fontSize: '0.78rem',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <TrashIcon /> Delete
-                  </button>
-
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button
-                      type="button"
-                      onClick={closeRecordModal}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: '7px',
-                        border: '1px solid var(--ink-3)',
-                        background: 'var(--ink-1)',
-                        color: 'var(--ink-fg)',
-                        fontSize: '0.78rem',
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Close
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsRecordEditMode(true)}
-                      style={{
-                        padding: '8px 16px',
-                        borderRadius: '7px',
-                        border: 'none',
-                        background: 'var(--brand-primary)',
-                        color: '#fff',
-                        fontSize: '0.78rem',
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                      }}
-                    >
-                      <EditIcon /> Edit Record
-                    </button>
-                  </div>
-                </div>
+                  {isSaving ? 'Saving…' : 'Save Changes'}
+                </button>
               </div>
-            ) : (
-              /* EDIT MODE FORM */
-              <form
-                onSubmit={handleEditRecord}
-                style={{
-                  padding: '22px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
-                <Field label="Amount (locked)">
-                  <input
-                    type="text"
-                    disabled
-                    className="monospace tabular"
-                    value={fmt(entryData.amount)}
-                    style={{
-                      ...inputStyle,
-                      background: 'var(--ink-1)',
-                      color: 'var(--ink-fg-2)',
-                      cursor: 'not-allowed',
-                    }}
-                  />
-                </Field>
-                <Field label="Date">
-                  <input
-                    type="date"
-                    required
-                    style={inputStyle}
-                    value={entryData.date}
-                    onChange={(e) =>
-                      setEntryData({ ...entryData, date: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field label="Notes / particulars">
-                  <textarea
-                    rows={3}
-                    required
-                    style={{ ...inputStyle, resize: 'vertical' }}
-                    value={entryData.notes}
-                    onChange={(e) =>
-                      setEntryData({ ...entryData, notes: e.target.value })
-                    }
-                  />
-                </Field>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: '8px',
-                    justifyContent: 'flex-end',
-                    paddingTop: '12px',
-                    borderTop: '1px solid var(--ink-3)',
-                    marginTop: '4px',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setIsRecordEditMode(false)}
-                    style={{
-                      padding: '8px 16px',
-                      background: 'var(--ink-1)',
-                      color: 'var(--ink-fg)',
-                      border: '1px solid var(--ink-3)',
-                      borderRadius: '7px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      fontSize: '0.78rem',
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    style={{
-                      padding: '8px 20px',
-                      background: 'var(--brand-primary)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '7px',
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      fontSize: '0.78rem',
-                    }}
-                  >
-                    {isSaving ? 'Saving…' : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
+            </form>
+          )}
+        </TransactionModal>
       )}
 
       {/* ────────── CUSTOMER PROFILE MODAL ────────── */}
