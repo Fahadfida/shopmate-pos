@@ -130,7 +130,7 @@ const inputStyle = {
 // ─────────────────────────────────────────────────────────────
 // Component
 // ─────────────────────────────────────────────────────────────
-export default function ActivationModal({ onActivated }) {
+export default function ActivationModal({ onActivated, trialExpired = false }) {
   const [machineId, setMachineId] = useState('');
   const [licenseKeyInput, setLicenseKeyInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -272,7 +272,7 @@ export default function ActivationModal({ onActivated }) {
               letterSpacing: '-0.01em',
             }}
           >
-            Software Activation
+            {trialExpired ? '7-Day Free Trial Expired' : 'Software Activation'}
           </h2>
           <p
             style={{
@@ -280,12 +280,13 @@ export default function ActivationModal({ onActivated }) {
               color: '#94a3b8',
               fontSize: '0.82rem',
               textAlign: 'center',
-              maxWidth: '320px',
+              maxWidth: '340px',
               lineHeight: 1.5,
             }}
           >
-            This terminal requires a valid cryptographic license key to unlock
-            ShopMate POS.
+            {trialExpired
+              ? 'Your 7-day demo has ended. Send your Hardware ID below to the developer to receive an activation key.'
+              : 'This terminal requires a valid cryptographic license key to unlock ShopMate POS.'}
           </p>
         </div>
 

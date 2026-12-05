@@ -135,7 +135,7 @@ const fmtMoney = (n) => `Rs. ${Number(n || 0).toLocaleString()}`;
 const fmtPct = (cur, prev) => {
   if (!prev) return null;
   const d = ((cur - prev) / prev) * 100;
-  return `${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}%`;
+  return `${d >= 0 ? 'â–²' : 'â–¼'} ${Math.abs(d).toFixed(1)}%`;
 };
 
 const toLocalDay = (raw) => {
@@ -152,7 +152,7 @@ function KpiCard({ label, icon: Icon, accent, value, footer, delta }) {
   const deltaColor =
     delta == null
       ? 'var(--ink-fg-3)'
-      : delta.startsWith('▲')
+      : delta.startsWith('â–²')
         ? 'var(--ink-success)'
         : 'var(--ink-danger)';
 
@@ -266,6 +266,7 @@ export default function Reports({ currentUser }) {
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
+  const [sectionFilter, setSectionFilter] = useState('all');
 
   const isAdmin = currentUser?.role?.toUpperCase() === 'ADMIN';
   const startDateId = useId();
@@ -456,6 +457,10 @@ export default function Reports({ currentUser }) {
       const displayScope =
         scope === 'custom' ? `${startDate} to ${endDate}` : scopeLabel;
 
+      const showRevenue = sectionFilter === 'all' || sectionFilter === 'revenue';
+      const showOutflows = sectionFilter === 'all' || sectionFilter === 'outflows';
+      const showInventory = sectionFilter === 'all' || sectionFilter === 'inventory';
+
       const html = `
         <!DOCTYPE html>
         <html>
@@ -463,111 +468,77 @@ export default function Reports({ currentUser }) {
             <meta charset="utf-8" />
             <title>Business Snapshot - ${displayScope}</title>
             <style>
-              @page { size: A4 portrait; margin: 15mm; }
-              body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #0f172a; background: #fff; margin: 0; padding: 20px; }
-              .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #6366f1; padding-bottom: 12px; margin-bottom: 24px; }
-              .title h1 { margin: 0; color: #0f172a; font-size: 24px; text-transform: uppercase; letter-spacing: 0.5px; }
-              .title p { margin: 4px 0 0 0; font-size: 13px; color: #64748b; }
-              .meta { text-align: right; font-size: 12px; color: #64748b; }
-              
-              .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
-              .kpi-card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; background: #f8fafc; }
-              .kpi-label { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #64748b; margin-bottom: 8px; }
-              .kpi-value { font-family: 'Courier New', monospace; font-size: 20px; font-weight: bold; color: #0f172a; }
-
-              .section-title { font-size: 14px; font-weight: bold; text-transform: uppercase; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin: 32px 0 16px 0; }
-              
-              table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 12px; }
-              th { background: #f1f5f9; text-align: left; padding: 10px; font-weight: bold; color: #475569; border-bottom: 2px solid #cbd5e1; text-transform: uppercase; }
-              td { padding: 10px; border-bottom: 1px solid #e2e8f0; color: #334155; }
-              .right { text-align: right; }
-              .mono { font-family: 'Courier New', monospace; }
-              
-              .footer { margin-top: 40px; text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; }
+              @page { size: A4 portrait; margin: 10mm 12mm; }
+              * { box-sizing: border-box; }
+              body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #0f172a; background: #fff; margin: 0; padding: 0; font-size: 11px; line-height: 1.35; }
+              .doc-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 14px; }
+              .doc-header h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+              .doc-header p { margin: 2px 0 0 0; font-size: 10.5px; color: #475569; }
+              .meta { text-align: right; font-size: 10px; color: #475569; }
+              .meta p { margin: 1px 0; }
+              .section { margin-bottom: 12px; page-break-inside: avoid; }
+              .sec-title { font-size: 11.5px; font-weight: 700; color: #0f172a; margin: 0 0 4px 0; padding-bottom: 2px; border-bottom: 1px solid #cbd5e1; }
+              .row { display: flex; justify-content: space-between; padding: 2.5px 0 2.5px 14px; }
+              .row.sub { padding-left: 26px; color: #334155; }
+              .row.total { padding-left: 14px; font-weight: 700; border-top: 1px solid #94a3b8; margin-top: 3px; padding-top: 4px; }
+              .row.grand { padding: 6px 0; font-size: 12.5px; font-weight: 700; border-top: 2px solid #0f172a; border-bottom: 2px solid #0f172a; margin-top: 8px; }
+              .amt { font-family: 'Courier New', monospace; text-align: right; min-width: 110px; }
+              .neg { color: #dc2626; }
+              .pos { color: #16a34a; }
+              .footer { margin-top: 14px; text-align: center; font-size: 9px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 6px; }
             </style>
           </head>
           <body>
-            <div class="header">
-              <div class="title">
-                <h1>Business Snapshot</h1>
-                <p>ShopMate Enterprise Accounting Suite</p>
+            <div class="doc-header">
+              <div>
+                <h1>Business Financial Statement</h1>
+                <p>ShopMate POS â€” ${displayScope}</p>
               </div>
               <div class="meta">
-                <p style="margin: 0; font-weight: bold;">Period: ${displayScope}</p>
-                <p style="margin: 4px 0 0 0;">Generated: ${new Date().toLocaleString()}</p>
-                <p style="margin: 4px 0 0 0;">Operator: ${currentUser?.username || 'Manager'}</p>
+                <p><strong>Period:</strong> ${displayScope}</p>
+                <p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>
+                <p><strong>Operator:</strong> ${currentUser?.username || 'Manager'}</p>
               </div>
             </div>
 
-            <div class="section-title">Financial Summary</div>
-            <div class="kpi-grid">
-              <div class="kpi-card">
-                <div class="kpi-label">Total Sales</div>
-                <div class="kpi-value">Rs. ${Number(d.sales.total).toLocaleString()}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-label">Commission Income</div>
-                <div class="kpi-value" style="color: #8b5cf6;">Rs. ${Number(d.commission).toLocaleString()}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-label">Net Cash Flow</div>
-                <div class="kpi-value" style="color: ${d.netCash >= 0 ? '#16a34a' : '#dc2626'};">Rs. ${Number(d.netCash).toLocaleString()}</div>
-              </div>
+            ${showRevenue ? `
+            <div class="section">
+              <div class="sec-title">Revenue &amp; Cash Inflow:</div>
+              <div class="row"><span>Total Retail Sales (${d.sales.count} invoices Â· ${d.sales.operators} operators):</span><span class="amt">Rs. ${Number(d.sales.total).toLocaleString()}</span></div>
+              <div class="row sub"><span>Cash Inflow (Cash Sales):</span><span class="amt">Rs. ${Number(d.cashIn).toLocaleString()}</span></div>
+              <div class="row sub"><span>Credit Sales (Receivable):</span><span class="amt">Rs. ${Number(d.sales.credit).toLocaleString()}</span></div>
+              <div class="row sub"><span>COD Sales:</span><span class="amt">Rs. ${Number(d.sales.cod).toLocaleString()}</span></div>
+              <div class="row"><span>Consignment Commission Income:</span><span class="amt">Rs. ${Number(d.commission).toLocaleString()}</span></div>
+              <div class="row"><span>Repair Revenue:</span><span class="amt">Rs. ${Number(d.repairs).toLocaleString()}</span></div>
+              <div class="row total"><span>Total Gross Inflow:</span><span class="amt">Rs. ${Number(d.sales.total + d.commission + d.repairs).toLocaleString()}</span></div>
+            </div>` : ''}
+
+            ${showOutflows ? `
+            <div class="section">
+              <div class="sec-title">Outflows &amp; Liabilities:</div>
+              <div class="row"><span>Operating Expenses:</span><span class="amt neg">(Rs. ${Number(d.expenses.total).toLocaleString()})</span></div>
+              <div class="row"><span>Customer Refunds:</span><span class="amt neg">(Rs. ${Number(d.refunds).toLocaleString()})</span></div>
+              <div class="row"><span>Stock Purchases:</span><span class="amt">Rs. ${Number(d.purchases).toLocaleString()}</span></div>
+              <div class="row"><span>Supplier Payables:</span><span class="amt">Rs. ${Number(d.payables).toLocaleString()}</span></div>
+              <div class="row"><span>Customer Receivables:</span><span class="amt">Rs. ${Number(d.receivables).toLocaleString()}</span></div>
+            </div>` : ''}
+
+            ${showInventory ? `
+            <div class="section">
+              <div class="sec-title">Inventory &amp; Stock Position:</div>
+              <div class="row"><span>Total Active SKUs:</span><span class="amt">${Number(d.stock.totalSkus).toLocaleString()}</span></div>
+              <div class="row"><span>Total Stock Valuation:</span><span class="amt">Rs. ${Number(d.stock.value).toLocaleString()}</span></div>
+              <div class="row sub"><span>Low Stock Items:</span><span class="amt ${d.stock.lowStock > 0 ? 'neg' : ''}">${Number(d.stock.lowStock)}</span></div>
+              <div class="row sub"><span>Out of Stock Items:</span><span class="amt ${d.stock.outOfStock > 0 ? 'neg' : ''}">${Number(d.stock.outOfStock)}</span></div>
+            </div>` : ''}
+
+            <div class="row grand">
+              <span>Net Cash Flow (Sales + Commission âˆ’ Expenses):</span>
+              <span class="amt ${d.netCash >= 0 ? 'pos' : 'neg'}">Rs. ${Number(d.netCash).toLocaleString()}</span>
             </div>
-
-            <table>
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th class="right">Amount (Rs.)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Total Retail Sales</td><td class="right mono">Rs. ${Number(d.sales.total).toLocaleString()}</td></tr>
-                <tr><td>Cash Inflow</td><td class="right mono">Rs. ${Number(d.cashIn).toLocaleString()}</td></tr>
-                <tr><td>Credit Sales</td><td class="right mono">Rs. ${Number(d.sales.credit).toLocaleString()}</td></tr>
-                <tr><td>COD Sales</td><td class="right mono">Rs. ${Number(d.sales.cod).toLocaleString()}</td></tr>
-                <tr><td>Total Consignment Commission</td><td class="right mono">Rs. ${Number(d.commission).toLocaleString()}</td></tr>
-                <tr><td>Repair Revenue</td><td class="right mono">Rs. ${Number(d.repairs).toLocaleString()}</td></tr>
-              </tbody>
-            </table>
-
-            <div class="section-title">Outflows & Liabilities</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th class="right">Amount (Rs.)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Operating Expenses</td><td class="right mono" style="color: #dc2626;">Rs. ${Number(d.expenses.total).toLocaleString()}</td></tr>
-                <tr><td>Refunds</td><td class="right mono" style="color: #dc2626;">Rs. ${Number(d.refunds).toLocaleString()}</td></tr>
-                <tr><td>Stock Purchases</td><td class="right mono">Rs. ${Number(d.purchases).toLocaleString()}</td></tr>
-                <tr><td>Supplier Payables</td><td class="right mono">Rs. ${Number(d.payables).toLocaleString()}</td></tr>
-                <tr><td>Customer Receivables</td><td class="right mono">Rs. ${Number(d.receivables).toLocaleString()}</td></tr>
-              </tbody>
-            </table>
-
-            <div class="section-title">Inventory Status</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Metric</th>
-                  <th class="right">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>Total Active SKUs</td><td class="right mono">${Number(d.stock.totalSkus).toLocaleString()}</td></tr>
-                <tr><td>Total Stock Valuation</td><td class="right mono">Rs. ${Number(d.stock.value).toLocaleString()}</td></tr>
-                <tr><td>Low Stock Items</td><td class="right mono" style="color: ${d.stock.lowStock > 0 ? '#dc2626' : '#334155'};">${Number(d.stock.lowStock)}</td></tr>
-                <tr><td>Out of Stock Items</td><td class="right mono" style="color: ${d.stock.outOfStock > 0 ? '#dc2626' : '#334155'};">${Number(d.stock.outOfStock)}</td></tr>
-              </tbody>
-            </table>
 
             <div class="footer">
-              This report was automatically generated by ShopMate POS.<br/>
-              Confidential - For internal use only.
+              ShopMate POS Â· Automated Financial Statement Â· Confidential â€” Internal Use Only
             </div>
           </body>
         </html>
@@ -644,18 +615,7 @@ export default function Reports({ currentUser }) {
           gap: '12px',
         }}
       >
-        <div>
-          <h2 style={{ ...typeScale.pageTitle, margin: 0 }}>Reports</h2>
-          <p
-            style={{
-              ...typeScale.helper,
-              margin: '4px 0 0',
-              color: 'var(--ink-fg-3)',
-            }}
-          >
-            Business snapshot — {scopeLabel.toLowerCase()}.
-          </p>
-        </div>
+
 
         <div
           style={{
@@ -718,7 +678,7 @@ export default function Reports({ currentUser }) {
                   color: 'var(--ink-fg)',
                 }}
               />
-              <span style={{ color: 'var(--ink-fg-3)' }}>→</span>
+              <span style={{ color: 'var(--ink-fg-3)' }}>â†’</span>
               <label htmlFor={endDateId} className="sr-only">
                 End date
               </label>
@@ -736,6 +696,26 @@ export default function Reports({ currentUser }) {
               />
             </div>
           )}
+
+          <select
+            aria-label="Filter report sections"
+            value={sectionFilter}
+            onChange={(e) => setSectionFilter(e.target.value)}
+            style={{
+              ...typeScale.control,
+              padding: '6px 10px',
+              borderRadius: '8px',
+              border: '1px solid var(--ink-3)',
+              background: 'var(--ink-1)',
+              color: 'var(--ink-fg)',
+              cursor: 'pointer',
+            }}
+          >
+            <option value="all">All Sections</option>
+            <option value="revenue">Revenue &amp; Cash</option>
+            <option value="outflows">Outflows &amp; Liabilities</option>
+            <option value="inventory">Inventory &amp; Stock</option>
+          </select>
 
           <button
             type="button"
@@ -756,7 +736,7 @@ export default function Reports({ currentUser }) {
             }}
           >
             <RefreshIcon />
-            <span>{loading ? 'Loading…' : 'Refresh'}</span>
+            <span>{loading ? 'Loadingâ€¦' : 'Refresh'}</span>
           </button>
 
           <button
@@ -778,7 +758,7 @@ export default function Reports({ currentUser }) {
             }}
           >
             <DownloadIcon />
-            <span>{exporting ? 'Exporting…' : 'Export PDF'}</span>
+            <span>{exporting ? 'Exportingâ€¦' : 'Export PDF'}</span>
           </button>
         </div>
       </div>
@@ -803,164 +783,190 @@ export default function Reports({ currentUser }) {
         style={{
           flex: 1,
           overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
+          padding: '8px 4px 24px',
         }}
       >
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '12px',
+            maxWidth: '780px',
+            margin: '0 auto',
+            background: '#ffffff',
+            color: '#0f172a',
+            borderRadius: '6px',
+            border: '1px solid #cbd5e1',
+            boxShadow: '0 4px 18px rgba(15, 23, 42, 0.07)',
+            padding: '28px 34px',
+            fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+            fontSize: '0.84rem',
+            lineHeight: 1.5,
           }}
         >
-          <KpiCard
-            label="Sales"
-            icon={TrendingUpIcon}
-            accent="var(--brand-primary)"
-            value={fmtMoney(d.sales.total)}
-            footer={`${d.sales.count} invoices · ${d.sales.operators} operators`}
-            delta={fmtPct(d.sales.total, d.sales.prevTotal)}
-          />
-          <KpiCard
-            label="Commission Income"
-            icon={DollarIcon}
-            accent="#8b5cf6"
-            value={fmtMoney(d.commission)}
-            footer="From consignment sales"
-          />
-          <KpiCard
-            label="Cash inflow"
-            icon={DollarIcon}
-            accent="var(--ink-success)"
-            value={fmtMoney(d.cashIn)}
-            footer="Cash sales only"
-          />
-          <KpiCard
-            label="Credit sales"
-            icon={CreditCardIcon}
-            accent="var(--ink-fg-2)"
-            value={fmtMoney(d.sales.credit)}
-            footer="Owed by customers"
-          />
-          <KpiCard
-            label="Net cash flow"
-            icon={d.netCash >= 0 ? TrendingUpIcon : TrendingDownIcon}
-            accent={d.netCash >= 0 ? 'var(--ink-success)' : 'var(--ink-danger)'}
-            value={fmtMoney(d.netCash)}
-            footer="Sales + Commission − expenses"
-          />
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '12px',
-          }}
-        >
-          <KpiCard
-            label="Refunds"
-            icon={TrendingDownIcon}
-            accent="var(--ink-danger)"
-            value={fmtMoney(d.refunds)}
-            footer="Returned to customers"
-          />
-          <KpiCard
-            label="Repair revenue"
-            icon={WrenchIcon}
-            accent="var(--brand-primary)"
-            value={fmtMoney(d.repairs)}
-            footer={`${d.repairsPending} pending tickets`}
-          />
-          <KpiCard
-            label="Operating expenses"
-            icon={DollarIcon}
-            accent="var(--ink-danger)"
-            value={fmtMoney(d.expenses.total)}
-            footer="Rent, utilities, salaries"
-            delta={fmtPct(d.expenses.total, d.expenses.prevTotal)}
-          />
-          <KpiCard
-            label="Stock purchases"
-            icon={TruckIcon}
-            accent="var(--ink-fg-2)"
-            value={fmtMoney(d.purchases)}
-            footer="GRN intake (qty × cost)"
-          />
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '12px',
-          }}
-        >
-          <KpiCard
-            label="Total SKUs"
-            icon={BoxIcon}
-            accent="var(--ink-fg-2)"
-            value={Number(d.stock.totalSkus).toLocaleString()}
-            footer="Active items in catalog"
-          />
-          <KpiCard
-            label="Stock value"
-            icon={BoxIcon}
-            accent="var(--brand-primary)"
-            value={fmtMoney(d.stock.value)}
-            footer="Qty × avg cost"
-          />
-          <KpiCard
-            label="Low stock"
-            icon={AlertIcon}
-            accent="var(--ink-danger)"
-            value={Number(d.stock.lowStock).toLocaleString()}
-            footer="≤ 5 units remaining"
-          />
-          <KpiCard
-            label="Out of stock"
-            icon={AlertIcon}
-            accent="var(--ink-danger)"
-            value={Number(d.stock.outOfStock).toLocaleString()}
-            footer="Zero on hand"
-          />
-        </div>
-
-        {isAdmin && (
+          {/* Document Header */}
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-end',
+              borderBottom: '2px solid #0f172a',
+              paddingBottom: '12px',
+              marginBottom: '20px',
               gap: '12px',
+              flexWrap: 'wrap',
             }}
           >
-            <KpiCard
-              label="Supplier payables"
-              icon={TruckIcon}
-              accent="var(--ink-fg-2)"
-              value={fmtMoney(d.payables)}
-              footer="Outstanding to dealers"
-            />
-            <KpiCard
-              label="Customer receivables"
-              icon={UsersIcon}
-              accent="var(--ink-fg-2)"
-              value={fmtMoney(d.receivables)}
-              footer="Outstanding khata"
-            />
-            {d.topItem && (
-              <KpiCard
-                label="Top seller"
-                icon={TrendingUpIcon}
-                accent="var(--brand-primary)"
-                value={`${Number(d.topItem.qty_sold).toLocaleString()} pcs`}
-                footer={`${d.topItem.item_name} · ${d.topItem.sku}`}
-              />
-            )}
+            <div>
+              <h3
+                style={{
+                  margin: 0,
+                  fontSize: '1.15rem',
+                  fontWeight: 700,
+                  letterSpacing: '-0.01em',
+                  color: '#0f172a',
+                }}
+              >
+                Business Financial Statement
+              </h3>
+              <div style={{ fontSize: '0.76rem', color: '#475569', marginTop: '2px' }}>
+                ShopMate POS — {scope === 'custom' && customStart && customEnd ? `${customStart} to ${customEnd}` : scopeLabel}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: '0.74rem', color: '#475569' }}>
+              <div>
+                <strong>Operator:</strong> {currentUser?.username || 'Manager'}
+              </div>
+              <div>
+                <strong>Generated:</strong> {new Date().toLocaleDateString()}
+              </div>
+            </div>
           </div>
-        )}
+
+          {/* Section 1: Revenue & Cash Inflow */}
+          {(sectionFilter === 'all' || sectionFilter === 'revenue') && (
+            <div style={{ marginBottom: '18px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a', marginBottom: '6px' }}>
+                Revenue &amp; Cash Inflow:
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Total Retail Sales ({d.sales.count} invoices · {d.sales.operators} operators):</span>
+                <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{fmtMoney(d.sales.total)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 32px', color: '#334155' }}>
+                <span>Cash Inflow (Cash Sales):</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.cashIn)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 32px', color: '#334155' }}>
+                <span>Credit Sales (Receivable):</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.sales.credit)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 32px', color: '#334155' }}>
+                <span>COD Sales:</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.sales.cod)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Consignment Commission Income:</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.commission)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Repair Revenue:</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.repairs)}</span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  padding: '5px 0 3px 16px',
+                  marginTop: '4px',
+                  borderTop: '1px solid #cbd5e1',
+                  fontWeight: 700,
+                }}
+              >
+                <span>Total Gross Inflow:</span>
+                <span style={{ fontFamily: 'monospace' }}>
+                  {fmtMoney(Number(d.sales.total) + Number(d.commission) + Number(d.repairs))}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Section 2: Outflows & Liabilities */}
+          {(sectionFilter === 'all' || sectionFilter === 'outflows') && (
+            <div style={{ marginBottom: '18px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a', marginBottom: '6px' }}>
+                Outflows &amp; Liabilities:
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Operating Expenses ({d.expenses.count} entries):</span>
+                <span style={{ fontFamily: 'monospace', color: '#dc2626' }}>({fmtMoney(d.expenses.total)})</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Customer Refunds:</span>
+                <span style={{ fontFamily: 'monospace', color: '#dc2626' }}>({fmtMoney(d.refunds)})</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Stock Purchases:</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.purchases)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Supplier Payables (Outstanding to dealers):</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.payables)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Customer Receivables (Outstanding khata):</span>
+                <span style={{ fontFamily: 'monospace' }}>{fmtMoney(d.receivables)}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Section 3: Inventory & Stock Position */}
+          {(sectionFilter === 'all' || sectionFilter === 'inventory') && (
+            <div style={{ marginBottom: '18px' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a', marginBottom: '6px' }}>
+                Inventory &amp; Stock Position:
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Total Active SKUs:</span>
+                <span style={{ fontFamily: 'monospace' }}>{Number(d.stock.totalSkus).toLocaleString()}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                <span>Total Stock Valuation:</span>
+                <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{fmtMoney(d.stock.value)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 32px', color: d.stock.lowStock > 0 ? '#dc2626' : '#334155' }}>
+                <span>Low Stock Items:</span>
+                <span style={{ fontFamily: 'monospace' }}>{Number(d.stock.lowStock)}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 32px', color: d.stock.outOfStock > 0 ? '#dc2626' : '#334155' }}>
+                <span>Out of Stock Items:</span>
+                <span style={{ fontFamily: 'monospace' }}>{Number(d.stock.outOfStock)}</span>
+              </div>
+              {d.topItem && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
+                  <span>Top Seller ({d.topItem.item_name} · {d.topItem.sku}):</span>
+                  <span style={{ fontFamily: 'monospace' }}>{Number(d.topItem.qty_sold).toLocaleString()} pcs</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Grand Total */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              padding: '10px 0',
+              marginTop: '12px',
+              borderTop: '2px solid #0f172a',
+              borderBottom: '2px solid #0f172a',
+              fontWeight: 700,
+              fontSize: '0.95rem',
+            }}
+          >
+            <span>Net Cash Flow (Sales + Commission − Expenses):</span>
+            <span style={{ fontFamily: 'monospace', color: d.netCash >= 0 ? '#16a34a' : '#dc2626' }}>
+              {fmtMoney(d.netCash)}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

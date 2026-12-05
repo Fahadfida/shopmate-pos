@@ -27,6 +27,13 @@ const CreditCardIcon = () => (
     <line x1="1" y1="10" x2="23" y2="10" />
   </svg>
 );
+const SearchIcon = () => (
+  <svg {...iconBase} width={14} height={14} aria-hidden="true">
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+);
+
 const CalendarIcon = () => (
   <svg {...iconBase}>
     <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -401,7 +408,7 @@ export default function FinancialLedger({ currentUser }) {
         totalCommission: base.summary?.totalCommission ?? 0,
       },
     });
-    const refundsSumFromRr = rrRefunds.reduce(
+    const refundsSumFromRr = (formattedRefunds || []).reduce(
       (acc, r) => acc + (parseFloat(r.amount_refunded) || 0),
       0,
     );
@@ -427,7 +434,7 @@ export default function FinancialLedger({ currentUser }) {
         ...e,
         sku: resolveSku(e),
       })),
-      refunds: rrRefunds.map((r) => ({ ...r, sku: resolveSku(r) })),
+      refunds: (formattedRefunds || []).map((r) => ({ ...r, sku: resolveSku(r) })),
       consignment: consignmentData.map((c) => ({ ...c, sku: c.sku || '—' })),
       summary: {
         ...base.summary,
@@ -814,11 +821,13 @@ export default function FinancialLedger({ currentUser }) {
       gridTemplateColumns: ledgerGridTemplate,
       fontSize: '0.8125rem',
       alignItems: 'center',
-      background: tint ? tint.bg : 'var(--ink-1)',
-      padding: '10px 12px',
-      borderRadius: '8px',
-      border: '1px solid var(--ink-3)',
-      borderLeft: tint ? `3px solid ${tint.accent}` : '1px solid var(--ink-3)',
+      background: tint ? tint.bg : 'transparent',
+      padding: '8px 10px',
+      borderRadius: 0,
+      borderTop: 'none',
+      borderRight: 'none',
+      borderBottom: '1px solid var(--ink-3)',
+      borderLeft: tint ? `3px solid ${tint.accent}` : '3px solid transparent',
       cursor: 'pointer',
     };
   };
@@ -1222,25 +1231,48 @@ export default function FinancialLedger({ currentUser }) {
         <div
           style={{
             display: 'flex',
-            gap: '10px',
-            flexWrap: 'wrap',
+            gap: '8px',
+            flexWrap: 'nowrap',
+            overflowX: 'auto',
             alignItems: 'center',
+            flex: 1,
           }}
         >
-          <input
-            id={searchInputId}
-            type="search"
-            aria-label="Search transactions"
-            placeholder="Search SKU, invoice, title, party..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+          <div
             style={{
-              ...inputStyle,
-              width: '220px',
-              minHeight: '36px',
-              padding: '6px 12px',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+              flex: '1 1 180px',
+              minWidth: '150px',
             }}
-          />
+          >
+            <span
+              style={{
+                position: 'absolute',
+                left: '10px',
+                color: 'var(--ink-fg-3)',
+                display: 'flex',
+                pointerEvents: 'none',
+              }}
+            >
+              <SearchIcon />
+            </span>
+            <input
+              id={searchInputId}
+              type="search"
+              aria-label="Search transactions"
+              placeholder="Search SKU, invoice, title, party..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                ...inputStyle,
+                width: '100%',
+                minHeight: '34px',
+                padding: '5px 10px 5px 30px',
+              }}
+            />
+          </div>
 
           <div
             style={{
@@ -1413,48 +1445,27 @@ export default function FinancialLedger({ currentUser }) {
             </button>
           )}
 
-          <div
-            style={{
-              ...typeScale.control,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'var(--ink-1)',
-              padding: '6px 12px',
-              borderRadius: '8px',
-              color: 'var(--ink-fg)',
-              border: '1px solid var(--ink-3)',
-            }}
-          >
-            <UserIcon />
-            <span>
-              On Duty:{' '}
-              <strong>
-                {currentUser?.username || 'Manager'} (
-                {currentUser?.role || 'ADMIN'})
-              </strong>
-            </span>
-          </div>
-
           <button
             type="button"
             onClick={handleExportA4PDF}
+            title="Export PDF"
             style={{
               ...typeScale.control,
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              minHeight: '36px',
-              padding: '8px 16px',
+              minHeight: '34px',
+              padding: '6px 12px',
               background: 'var(--brand-primary)',
               color: 'var(--ink-0)',
               borderRadius: '8px',
               border: 'none',
               cursor: 'pointer',
+              flexShrink: 0,
             }}
           >
             <DownloadIcon />
-            <span>Export PDF</span>
+            <span>PDF</span>
           </button>
         </div>
       </div>
@@ -1601,8 +1612,8 @@ export default function FinancialLedger({ currentUser }) {
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: '8px',
-            marginTop: '8px',
+            gap: 0,
+            marginTop: '6px',
           }}
         >
           {displayRows.map((row) => (
@@ -1659,9 +1670,9 @@ export default function FinancialLedger({ currentUser }) {
                       : row.type === 'CONSIGNMENT'
                         ? '#8b5cf6'
                         : 'var(--ink-fg)',
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
+                  whiteSpace: 'normal',
+                  wordBreak: 'break-word',
+                  lineHeight: 1.35,
                   paddingRight: '8px',
                 }}
               >
@@ -1972,8 +1983,217 @@ export default function FinancialLedger({ currentUser }) {
         </div>
       )}
 
-      {/* EXPENSE & EDIT MODALS (Kept identical to existing to save space, but wrapped properly) */}
-      {/* Add your existing Expense and Edit modals here */}
+      {isEditModalOpen && editingRecord && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsEditModalOpen(false);
+              setEditingRecord(null);
+            }
+          }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            style={{
+              background: 'var(--ink-0)',
+              borderRadius: '12px',
+              border: '1px solid var(--ink-3)',
+              width: '100%',
+              maxWidth: '440px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>
+                Edit {editingRecord.type} Entry
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingRecord(null);
+                }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  color: 'var(--ink-fg-2)',
+                  fontSize: '1.1rem',
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            {editingRecord.type === 'SALES' && (
+              <>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Total Amount (Rs.)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editForm.total_amount}
+                    onChange={(e) => setEditForm({ ...editForm, total_amount: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Payment Type</span>
+                  <select
+                    value={editForm.payment_type}
+                    onChange={(e) => setEditForm({ ...editForm, payment_type: e.target.value })}
+                    style={inputStyle}
+                  >
+                    <option value="CASH">CASH</option>
+                    <option value="CREDIT">CREDIT</option>
+                    <option value="COD">COD</option>
+                  </select>
+                </label>
+              </>
+            )}
+
+            {editingRecord.type === 'EXPENSES' && (
+              <>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Category</span>
+                  <input
+                    type="text"
+                    value={editForm.category}
+                    onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Amount (Rs.)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editForm.amount}
+                    onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+              </>
+            )}
+
+            {editingRecord.type === 'PURCHASES' && (
+              <>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Qty Received</span>
+                  <input
+                    type="number"
+                    value={editForm.qty_received}
+                    onChange={(e) => setEditForm({ ...editForm, qty_received: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Unit Cost (Rs.)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editForm.unit_cost}
+                    onChange={(e) => setEditForm({ ...editForm, unit_cost: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+              </>
+            )}
+
+            {editingRecord.type === 'REFUNDS' && (
+              <>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Qty</span>
+                  <input
+                    type="number"
+                    value={editForm.qty}
+                    onChange={(e) => setEditForm({ ...editForm, qty: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+                  <span>Amount Refunded (Rs.)</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={editForm.amount_refunded}
+                    onChange={(e) => setEditForm({ ...editForm, amount_refunded: e.target.value })}
+                    style={inputStyle}
+                    required
+                  />
+                </label>
+              </>
+            )}
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem' }}>
+              <span>Description / Note</span>
+              <input
+                type="text"
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                style={inputStyle}
+              />
+            </label>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingRecord(null);
+                }}
+                style={{
+                  ...typeScale.control,
+                  padding: '8px 14px',
+                  background: 'var(--ink-1)',
+                  color: 'var(--ink-fg-2)',
+                  border: '1px solid var(--ink-3)',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                style={{
+                  ...typeScale.control,
+                  padding: '8px 16px',
+                  background: 'var(--brand-primary)',
+                  color: 'var(--ink-0)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                }}
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

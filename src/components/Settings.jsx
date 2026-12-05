@@ -2,9 +2,9 @@ import React, { useState, useEffect, useId } from 'react';
 import logoImage from '../assets/logo.png';
 import { getIpc } from '../utils/ipc';
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Icons (18px 1.5 stroke)
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const iconBase = {
   width: 18,
   height: 18,
@@ -114,9 +114,9 @@ const RefreshIcon = () => (
   </svg>
 );
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Typography & Surface Tokens (4px grid, legible POS scale)
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const sansFamily = {
   fontFamily: 'var(--font-sans)',
 };
@@ -225,10 +225,28 @@ const applyThemeToDom = (theme) => {
   return normalized;
 };
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Component
-// ─────────────────────────────────────────────────────────────
-export default function Settings({ currentUser, showToast }) {
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export default function Settings({
+  currentUser,
+  showToast,
+  licenseInfo,
+  onLicenseActivated,
+}) {
+  const [machineId, setMachineId] = useState('');
+  const [licenseKeyInput, setLicenseKeyInput] = useState('');
+  const [activating, setActivating] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.role === 'CASHIER') return;
+    const ipc = getIpc();
+    if (!ipc) return;
+    ipc.invoke('get-machine-id').then((res) => {
+      if (res?.success && res.machineId) setMachineId(res.machineId);
+    }).catch(() => {});
+  }, [currentUser?.role]);
   const shopNameId = useId();
   const shopAddressId = useId();
   const shopPhoneId = useId();
@@ -267,7 +285,7 @@ export default function Settings({ currentUser, showToast }) {
   const [downloadPercent, setDownloadPercent] = useState(0);
   const [updateInfo, setUpdateInfo] = useState({
     version: '',
-    currentVersion: '',
+    currentVersion: '2.2.2',
   });
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
 
@@ -420,7 +438,7 @@ export default function Settings({ currentUser, showToast }) {
         const res = await ipc.invoke('save-settings', { theme: applied });
         if (!res?.success) {
           console.warn('Theme saved locally but DB write failed:', res?.error);
-          // do NOT revert — localStorage remains authoritative
+          // do NOT revert â€” localStorage remains authoritative
         }
       } catch (err) {
         console.error('Failed to persist theme setting:', err);
@@ -519,6 +537,10 @@ export default function Settings({ currentUser, showToast }) {
     { id: 'theme', label: 'Appearance', icon: PaletteIcon },
     { id: 'security', label: 'Security and passwords', icon: ShieldIcon },
     { id: 'backup', label: 'Backup and recovery', icon: DatabaseIcon },
+    { id: 'updates', label: 'Software updates', icon: InfoIcon },
+    ...(currentUser?.role !== 'CASHIER'
+      ? [{ id: 'activation', label: 'License & activation', icon: ShieldIcon }]
+      : []),
     { id: 'about', label: 'About and support', icon: InfoIcon },
   ];
 
@@ -1345,6 +1367,275 @@ export default function Settings({ currentUser, showToast }) {
           </div>
         )}
 
+        {/* UPDATES TAB */}
+        {activeTab === 'updates' && (
+          <div style={{ ...sansFamily, padding: '24px', overflowY: 'auto', height: '100%' }}>
+            <div style={{ marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--ink-3)' }}>
+              <h3 style={{ ...typeScale.sectionTitle, margin: 0, color: 'var(--ink-fg)' }}>Software Updates</h3>
+              <p style={{ ...typeScale.helper, margin: '4px 0 0 0', color: 'var(--ink-fg-3)' }}>Current Version: v{updateInfo.currentVersion}</p>
+            </div>
+            <div
+              style={{
+                background: 'var(--ink-1)',
+                padding: '24px',
+                borderRadius: '12px',
+                border: '1px solid var(--ink-3)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                marginBottom: '16px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '16px',
+                }}
+              >
+                <div>
+                  <h4
+                    style={{
+                      ...typeScale.cardTitle,
+                      margin: 0,
+                      color: 'var(--ink-fg)',
+                    }}
+                  >
+                    Software updates
+                  </h4>
+                  <p
+                    style={{
+                      ...typeScale.helper,
+                      margin: '4px 0 0 0',
+                      color: 'var(--ink-fg-3)',
+                    }}
+                  >
+                    Check for feature releases and stability fixes.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCheckUpdates}
+                  disabled={
+                    updateStatus === 'checking' ||
+                    downloadState === 'downloading'
+                  }
+                  style={{
+                    ...primaryButtonStyle,
+                    flexShrink: 0,
+                    opacity:
+                      updateStatus === 'checking' ||
+                        downloadState === 'downloading'
+                        ? 0.7
+                        : 1,
+                    cursor:
+                      updateStatus === 'checking' ||
+                        downloadState === 'downloading'
+                        ? 'wait'
+                        : 'pointer',
+                  }}
+                >
+                  <RefreshIcon />
+                  {updateStatus === 'checking'
+                    ? 'Checking...'
+                    : downloadState === 'downloading'
+                      ? `Downloading (${downloadPercent}%)`
+                      : 'Check for updates'}
+                </button>
+              </div>
+
+              {updateStatus === 'up-to-date' && (
+                <div
+                  role="status"
+                  style={{
+                    ...typeScale.helper,
+                    background: 'var(--ink-0)',
+                    color: 'var(--ink-success)',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    fontWeight: 500,
+                    border: '1px solid var(--ink-3)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  Up to date on v{updateInfo.currentVersion}.
+                </div>
+              )}
+
+              {downloadState === 'downloading' && (
+                <div
+                  role="status"
+                  style={{
+                    ...typeScale.helper,
+                    background: 'var(--ink-0)',
+                    color: 'var(--ink-fg-2)',
+                    padding: '10px 14px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--ink-3)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  Downloading update v{updateInfo.version}â€¦ {downloadPercent}%
+                </div>
+              )}
+
+              {downloadState === 'downloaded' && (
+                <div
+                  role="status"
+                  style={{
+                    ...typeScale.helper,
+                    background: 'var(--ink-0)',
+                    color: 'var(--ink-fg)',
+                    padding: '12px 14px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--ink-3)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                  }}
+                >
+                  <span>
+                    Update v{updateInfo.version} is ready to install.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleInstallNow}
+                    style={{
+                      ...primaryButtonStyle,
+                      minHeight: '36px',
+                      padding: '6px 14px',
+                    }}
+                  >
+                    Restart & install
+                  </button>
+                </div>
+              )}
+            </div>
+
+          </div>
+        )}
+        {/* ACTIVATION TAB (Manager/Admin only) */}
+        {activeTab === 'activation' && currentUser?.role !== 'CASHIER' && (
+          <div style={{ ...sansFamily, padding: '24px', overflowY: 'auto', height: '100%' }}>
+            <div style={{ marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--ink-3)' }}>
+              <h3 style={{ ...typeScale.sectionTitle, margin: 0, color: 'var(--ink-fg)' }}>
+                License &amp; Activation
+              </h3>
+              <p style={{ ...typeScale.helper, margin: '4px 0 0 0', color: 'var(--ink-fg-3)' }}>
+                {licenseInfo && !licenseInfo.isTrial
+                  ? 'This terminal is licensed and verified.'
+                  : `Free Trial active (${licenseInfo?.daysRemaining ?? 7} days remaining). Enter a license key anytime to unlock lifetime access.`}
+              </p>
+            </div>
+
+            <div
+              style={{
+                background: 'var(--ink-1)',
+                padding: '16px',
+                borderRadius: '10px',
+                border: '1px solid var(--ink-3)',
+                marginBottom: '18px',
+              }}
+            >
+              <div style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--ink-fg-2)', textTransform: 'uppercase', marginBottom: '6px' }}>
+                Terminal Hardware ID
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <code className="monospace" style={{ fontSize: '0.8rem', color: 'var(--ink-fg)', wordBreak: 'break-all' }}>
+                  {machineId || 'Unavailable in browser mode'}
+                </code>
+                <button
+                  type="button"
+                  disabled={!machineId}
+                  onClick={() => {
+                    navigator.clipboard?.writeText(machineId);
+                    setCopiedId(true);
+                    setTimeout(() => setCopiedId(false), 2000);
+                  }}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: copiedId ? 'var(--ink-success)' : 'var(--brand-primary)',
+                    color: '#ffffff',
+                    fontSize: '0.75rem',
+                    fontWeight: 500,
+                    cursor: machineId ? 'pointer' : 'not-allowed',
+                    flexShrink: 0,
+                  }}
+                >
+                  {copiedId ? 'Copied' : 'Copy ID'}
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ipc = getIpc();
+                if (!ipc) return notify('Activation requires the desktop app.', 'error');
+                setActivating(true);
+                try {
+                  const res = await ipc.invoke('activate-license', licenseKeyInput.trim());
+                  if (res?.success) {
+                    setLicenseKeyInput('');
+                    onLicenseActivated?.();
+                    notify('Software activated and verified!', 'success');
+                  } else {
+                    notify(res?.error || 'Invalid activation key.', 'error');
+                  }
+                } catch (err) {
+                  notify('Activation error: ' + err.message, 'error');
+                } finally {
+                  setActivating(false);
+                }
+              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+            >
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.8rem', fontWeight: 500 }}>
+                <span>Paste Activation Key</span>
+                <textarea
+                  className="monospace"
+                  rows={3}
+                  value={licenseKeyInput}
+                  onChange={(e) => setLicenseKeyInput(e.target.value)}
+                  placeholder="Paste the signed license key here..."
+                  required
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--ink-3)',
+                    background: 'var(--ink-0)',
+                    color: 'var(--ink-fg)',
+                    fontSize: '0.78rem',
+                    resize: 'none',
+                  }}
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={activating}
+                style={{
+                  alignSelf: 'flex-start',
+                  padding: '9px 18px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: 'var(--brand-primary)',
+                  color: '#ffffff',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  cursor: activating ? 'wait' : 'pointer',
+                  opacity: activating ? 0.7 : 1,
+                }}
+              >
+                {activating ? 'Verifying...' : 'Activate Software'}
+              </button>
+            </form>
+          </div>
+        )}
+
         {/* ABOUT TAB */}
         {activeTab === 'about' && (
           <div
@@ -1422,146 +1713,6 @@ export default function Settings({ currentUser, showToast }) {
                 accounting suite built for fast counter operation and local data
                 durability.
               </p>
-
-              <div
-                style={{
-                  background: 'var(--ink-1)',
-                  padding: '24px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--ink-3)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                  marginBottom: '16px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '16px',
-                  }}
-                >
-                  <div>
-                    <h4
-                      style={{
-                        ...typeScale.cardTitle,
-                        margin: 0,
-                        color: 'var(--ink-fg)',
-                      }}
-                    >
-                      Software updates
-                    </h4>
-                    <p
-                      style={{
-                        ...typeScale.helper,
-                        margin: '4px 0 0 0',
-                        color: 'var(--ink-fg-3)',
-                      }}
-                    >
-                      Check for feature releases and stability fixes.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCheckUpdates}
-                    disabled={
-                      updateStatus === 'checking' ||
-                      downloadState === 'downloading'
-                    }
-                    style={{
-                      ...primaryButtonStyle,
-                      flexShrink: 0,
-                      opacity:
-                        updateStatus === 'checking' ||
-                        downloadState === 'downloading'
-                          ? 0.7
-                          : 1,
-                      cursor:
-                        updateStatus === 'checking' ||
-                        downloadState === 'downloading'
-                          ? 'wait'
-                          : 'pointer',
-                    }}
-                  >
-                    <RefreshIcon />
-                    {updateStatus === 'checking'
-                      ? 'Checking...'
-                      : downloadState === 'downloading'
-                        ? `Downloading (${downloadPercent}%)`
-                        : 'Check for updates'}
-                  </button>
-                </div>
-
-                {updateStatus === 'up-to-date' && (
-                  <div
-                    role="status"
-                    style={{
-                      ...typeScale.helper,
-                      background: 'var(--ink-0)',
-                      color: 'var(--ink-success)',
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      fontWeight: 500,
-                      border: '1px solid var(--ink-3)',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    Up to date on v{updateInfo.currentVersion}.
-                  </div>
-                )}
-
-                {downloadState === 'downloading' && (
-                  <div
-                    role="status"
-                    style={{
-                      ...typeScale.helper,
-                      background: 'var(--ink-0)',
-                      color: 'var(--ink-fg-2)',
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--ink-3)',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    Downloading update v{updateInfo.version}… {downloadPercent}%
-                  </div>
-                )}
-
-                {downloadState === 'downloaded' && (
-                  <div
-                    role="status"
-                    style={{
-                      ...typeScale.helper,
-                      background: 'var(--ink-0)',
-                      color: 'var(--ink-fg)',
-                      padding: '12px 14px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--ink-3)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                    }}
-                  >
-                    <span>
-                      Update v{updateInfo.version} is ready to install.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleInstallNow}
-                      style={{
-                        ...primaryButtonStyle,
-                        minHeight: '36px',
-                        padding: '6px 14px',
-                      }}
-                    >
-                      Restart & install
-                    </button>
-                  </div>
-                )}
-              </div>
 
               <div
                 style={{

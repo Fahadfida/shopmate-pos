@@ -1,7 +1,7 @@
 {
   "name": "ShopMate",
   "type": "module",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "ShopMate POS System by Fahad.",
   "main": "electron/main.js",
   "scripts": {

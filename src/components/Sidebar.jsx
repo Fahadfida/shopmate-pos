@@ -1,5 +1,6 @@
 import React from 'react';
 import mainLogoImage from '../assets/logo.png';
+import verifiedBadgeImg from '../assets/verified-badge.webp';
 
 const iconBase = {
   width: 16,
@@ -175,6 +176,7 @@ export default function Sidebar({
   isMobileMenuOpen,
   setIsMobileMenuOpen,
   onLogout,
+  licenseInfo,
 }) {
   const handleNav = (id) => {
     setActiveTab(id);
@@ -400,9 +402,71 @@ export default function Sidebar({
               }}
             >
               {icons.settings}
-              {!isSidebarCollapsed && <span>Settings</span>}
+              {!isSidebarCollapsed && (
+                <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  Settings
+                  {licenseInfo && !licenseInfo.isTrial && (
+                    <img
+                      src={verifiedBadgeImg}
+                      alt="Verified"
+                      title="Licensed & Verified"
+                      style={{
+                        width: '15px',
+                        height: '15px',
+                        objectFit: 'contain',
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
+                </span>
+              )}
             </button>
           </div>
+
+          {/* Trial Upgrade Card (hidden once activated) */}
+          {licenseInfo?.isTrial && !isSidebarCollapsed && (
+            <div
+              style={{
+                margin: '0 12px 12px 12px',
+                padding: '12px',
+                borderRadius: '10px',
+                background: 'rgba(245, 158, 11, 0.1)',
+                border: '1px solid rgba(245, 158, 11, 0.28)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                  Free Trial
+                </span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--ink-sidebar-fg-strong)' }}>
+                  {licenseInfo.daysRemaining} {licenseInfo.daysRemaining === 1 ? 'day' : 'days'} left
+                </span>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--ink-sidebar-fg)', lineHeight: 1.4 }}>
+                Activate your terminal to unlock lifetime access.
+              </p>
+              <button
+                type="button"
+                onClick={() => handleNav('settings')}
+                style={{
+                  width: '100%',
+                  padding: '6px 10px',
+                  borderRadius: '6px',
+                  border: 'none',
+                  background: '#f59e0b',
+                  color: '#0f172a',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Upgrade Now
+              </button>
+            </div>
+          )}
 
           {/* User footer */}
           <div

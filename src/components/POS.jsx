@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getIpc } from '../utils/ipc';
 
 // ─────────────────────────────────────────────────────────────
@@ -189,6 +189,10 @@ export default function POS({ currentUser, showToast }) {
   const [customers, setCustomers] = useState([]);
   const [selectedCustomer, setSelectedCustomer] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const searchRef = useRef(null);
+  useEffect(() => {
+    searchRef.current?.focus();
+  }, []);
   const [paymentType, setPaymentType] = useState('CASH');
   const [viewMode, setViewMode] = useState('GRID');
   const [loading, setLoading] = useState(true);
@@ -246,6 +250,8 @@ export default function POS({ currentUser, showToast }) {
 
   const addToCart = (item) => {
     if (item.stock_qty <= 0) return toast('Item is out of stock.', 'error');
+    if (!item.selling_price || item.selling_price <= 0)
+      return toast('This item has no selling price set.', 'error');
     const existing = cart.find((c) => c.id === item.id);
     if (existing) {
       if (existing.qty + 1 > item.stock_qty)
@@ -311,6 +317,14 @@ export default function POS({ currentUser, showToast }) {
 
   const handleQuickSell = async (item) => {
     if (item.stock_qty <= 0) return toast('Item is out of stock.', 'error');
+    if (!item.selling_price || item.selling_price <= 0)
+      return toast('This item has no selling price set.', 'error');
+    if (
+      !window.confirm(
+        `Sell 1 × ${item.name} for Rs. ${Number(item.selling_price).toLocaleString()}?`,
+      )
+    )
+      return;
     const ipc = getIpc();
     if (!ipc) return;
 
@@ -345,6 +359,11 @@ export default function POS({ currentUser, showToast }) {
 
   const handleCheckout = async () => {
     if (cart.length === 0) return toast('Cart is empty.', 'error');
+    const hasInvalidQty = cart.some(
+      (i) => !Number.isInteger(parseInt(i.qty, 10)) || parseInt(i.qty, 10) <= 0,
+    );
+    if (hasInvalidQty)
+      return toast('Fix item quantities before checkout.', 'error');
     if (paymentType === 'CREDIT' && !selectedCustomer)
       return toast('Select a customer for a Khata sale.', 'error');
 
@@ -530,10 +549,18 @@ export default function POS({ currentUser, showToast }) {
                 <SearchIcon />
               </span>
               <input
+                ref={searchRef}
                 type="text"
-                placeholder="Search item or SKU"
+                placeholder="Search item or SKU (Enter to add)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && filteredItems.length === 1) {
+                    e.preventDefault();
+                    addToCart(filteredItems[0]);
+                    setSearchQuery('');
+                  }
+                }}
                 style={{
                   padding: '8px 12px 8px 32px',
                   height: '34px',
@@ -722,13 +749,16 @@ export default function POS({ currentUser, showToast }) {
                         className="monospace tabular"
                         style={{
                           fontWeight: 600,
-                          color: 'var(--ink-fg)',
+                          color:
+                            !item.selling_price || item.selling_price <= 0
+                              ? 'var(--ink-danger)'
+                              : 'var(--ink-fg)',
                           fontSize: '0.9rem',
                         }}
                       >
                         {fmt(item.selling_price)}
                       </span>
-                      <div style={{ display: 'flex', gap: '6px' }}>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                         <button
                           disabled={out}
                           onClick={() => addToCart(item)}
@@ -738,13 +768,19 @@ export default function POS({ currentUser, showToast }) {
                             gap: '4px',
                             padding: '6px 10px',
                             fontSize: '0.72rem',
-                            fontWeight: 500,
+                            fontWeight: 600,
                             borderRadius: '6px',
-                            border: '1px solid var(--ink-3)',
-                            background: 'var(--ink-1)',
-                            color: out ? 'var(--ink-fg-3)' : 'var(--ink-fg)',
+                            border: out
+                              ? '1px solid var(--ink-3)'
+                              : '1px solid rgba(99, 102, 241, 0.35)',
+                            background: out
+                              ? 'var(--ink-1)'
+                              : 'rgba(99, 102, 241, 0.12)',
+                            color: out
+                              ? 'var(--ink-fg-3)'
+                              : 'var(--brand-primary)',
                             cursor: out ? 'not-allowed' : 'pointer',
-                            opacity: out ? 0.6 : 1,
+                            opacity: out ? 0.5 : 1,
                           }}
                         >
                           <PlusIcon /> Add
@@ -755,16 +791,16 @@ export default function POS({ currentUser, showToast }) {
                           style={{
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '4px',
-                            padding: '6px 10px',
-                            fontSize: '0.72rem',
+                            gap: '3px',
+                            padding: '6px 6px',
+                            fontSize: '0.68rem',
                             fontWeight: 500,
                             borderRadius: '6px',
-                            border: '1px solid var(--ink-3)',
-                            background: 'var(--ink-1)',
-                            color: out ? 'var(--ink-fg-3)' : 'var(--ink-fg)',
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--ink-fg-3)',
                             cursor: out ? 'not-allowed' : 'pointer',
-                            opacity: out ? 0.6 : 1,
+                            opacity: out ? 0.45 : 1,
                           }}
                         >
                           <BagSmallIcon /> Sell
@@ -1419,6 +1455,7 @@ export default function POS({ currentUser, showToast }) {
 
             <button
               onClick={handleCheckout}
+              disabled={cart.length === 0}
               style={{
                 padding: '10px',
                 fontSize: '0.85rem',
@@ -1427,7 +1464,8 @@ export default function POS({ currentUser, showToast }) {
                 fontWeight: 600,
                 borderRadius: '8px',
                 border: 'none',
-                cursor: 'pointer',
+                cursor: cart.length === 0 ? 'not-allowed' : 'pointer',
+                opacity: cart.length === 0 ? 0.5 : 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1689,7 +1727,7 @@ export default function POS({ currentUser, showToast }) {
                 letterSpacing: '0.02em',
               }}
             >
-              Pos made by fahad
+              {shopSettings?.receipt_footer || 'Thank you for your business!'}
             </div>
 
             {/* Actions */}
