@@ -233,7 +233,7 @@ export default function Consignment({ currentUser, showToast }) {
       <div
         style={{
           background: 'var(--ink-0)',
-          padding: '16px 20px',
+          padding: '12px 16px',
           borderRadius: '12px',
           border: '1px solid var(--ink-3)',
         }}
@@ -243,22 +243,25 @@ export default function Consignment({ currentUser, showToast }) {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '16px',
+            gap: '12px',
+            marginBottom: 0,
           }}
         >
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', minWidth: 0 }}>
+            <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
               Consignment Hub
             </h2>
-            <p
+            <span
               style={{
-                margin: '4px 0 0',
                 color: 'var(--ink-fg-3)',
-                fontSize: '0.875rem',
+                fontSize: '0.78rem',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
-              Manage partner stock and financial splits.
-            </p>
+              Manage partner stock and financial splits
+            </span>
           </div>
           <button
             onClick={() => {

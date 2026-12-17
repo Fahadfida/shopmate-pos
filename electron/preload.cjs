@@ -66,6 +66,7 @@ const validInvokeChannels = [
   'restore-database-backup',
   'link-cloud-account',
   //updates
+  'get-app-version',
   'check-for-updates',
   'download-update',
   //reports

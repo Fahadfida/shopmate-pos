@@ -335,39 +335,6 @@ export default function RefundsRepairs({ currentUser }) {
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: 'var(--ink-0)',
-          padding: '16px 20px',
-          borderRadius: '12px',
-          border: '1px solid var(--ink-3)',
-        }}
-      >
-        <div>
-          <h2
-            style={{
-              ...typeScale.pageTitle,
-              margin: 0,
-              color: 'var(--ink-fg)',
-            }}
-          >
-            Refunds and repairs
-          </h2>
-          <p
-            style={{
-              ...typeScale.helper,
-              margin: '4px 0 0 0',
-              color: 'var(--ink-fg-3)',
-            }}
-          >
-            Process customer returns or log incoming device repairs.
-          </p>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
           gap: '16px',
           flex: 1,
           overflow: 'hidden',

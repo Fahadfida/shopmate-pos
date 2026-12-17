@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { useState, useEffect, useId, useReducer } from 'react';
 import logoImage from '../assets/logo.png';
+import verifiedBadgeImg from '../assets/verified-badge.webp';
 import { getIpc } from '../utils/ipc';
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -228,6 +229,54 @@ const applyThemeToDom = (theme) => {
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Component
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+const initialUpdateState = {
+  phase: 'idle', // 'idle' | 'checking' | 'up-to-date' | 'available' | 'downloading' | 'downloaded' | 'error'
+  percent: 0,
+  version: '',
+  currentVersion: '2.2.2',
+  modalOpen: false,
+};
+
+function updateReducer(state, action) {
+  switch (action.type) {
+    case 'SET_CURRENT_VERSION':
+      return { ...state, currentVersion: action.version };
+    case 'CHECK_START':
+      return { ...state, phase: 'checking' };
+    case 'UP_TO_DATE':
+      return {
+        ...state,
+        phase: 'up-to-date',
+        currentVersion: action.version || state.currentVersion,
+      };
+    case 'UPDATE_AVAILABLE':
+      return {
+        ...state,
+        phase: 'available',
+        version: action.version,
+        currentVersion: action.currentVersion || state.currentVersion,
+        modalOpen: true,
+      };
+    case 'DOWNLOAD_START':
+      return { ...state, phase: 'downloading', percent: 0, modalOpen: false };
+    case 'DOWNLOAD_PROGRESS':
+      return { ...state, phase: 'downloading', percent: action.percent };
+    case 'DOWNLOAD_COMPLETE':
+      return {
+        ...state,
+        phase: 'downloaded',
+        percent: 100,
+        version: action.version || state.version,
+      };
+    case 'ERROR':
+      return { ...state, phase: 'error', modalOpen: false };
+    case 'CLOSE_MODAL':
+      return { ...state, modalOpen: false };
+    default:
+      return state;
+  }
+}
+
 export default function Settings({
   currentUser,
   showToast,
@@ -238,6 +287,14 @@ export default function Settings({
   const [licenseKeyInput, setLicenseKeyInput] = useState('');
   const [activating, setActivating] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+
+  useEffect(() => {
+    const ipc = getIpc();
+    if (!ipc) return;
+    ipc.invoke('get-app-version').then((ver) => {
+      if (ver) dispatchUpdate({ type: 'SET_CURRENT_VERSION', version: ver });
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (currentUser?.role === 'CASHIER') return;
@@ -280,14 +337,25 @@ export default function Settings({
   const [newPassword, setNewPassword] = useState('');
   const [passwordStatus, setPasswordStatus] = useState('');
 
-  const [updateStatus, setUpdateStatus] = useState('');
-  const [downloadState, setDownloadState] = useState('idle'); // 'idle' | 'downloading' | 'downloaded' | 'error'
-  const [downloadPercent, setDownloadPercent] = useState(0);
-  const [updateInfo, setUpdateInfo] = useState({
-    version: '',
-    currentVersion: '2.2.2',
-  });
-  const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
+  const [updateState, dispatchUpdate] = useReducer(updateReducer, initialUpdateState);
+  const updateStatus = updateState.phase;
+  const downloadState =
+    updateState.phase === 'downloading'
+      ? 'downloading'
+      : updateState.phase === 'downloaded'
+        ? 'downloaded'
+        : updateState.phase === 'error'
+          ? 'error'
+          : 'idle';
+  const downloadPercent = updateState.percent;
+  const updateInfo = {
+    version: updateState.version,
+    currentVersion: updateState.currentVersion,
+  };
+  const isUpdateModalOpen = updateState.modalOpen;
+  const setIsUpdateModalOpen = (open) => {
+    if (!open) dispatchUpdate({ type: 'CLOSE_MODAL' });
+  };
 
   const notify = (msg, type = 'success') => {
     if (typeof showToast === 'function') {
@@ -316,31 +384,29 @@ export default function Settings({
   };
 
   const handleCheckUpdates = async () => {
-    setUpdateStatus('checking');
+    dispatchUpdate({ type: 'CHECK_START' });
     const ipc = getIpc();
 
     if (ipc) {
       const res = await ipc.invoke('check-for-updates');
       if (res && res.success) {
         if (res.hasUpdate) {
-          setUpdateInfo({
+          dispatchUpdate({
+            type: 'UPDATE_AVAILABLE',
             version: res.version,
             currentVersion: res.currentVersion,
           });
-          setUpdateStatus('available');
-          setIsUpdateModalOpen(true);
         } else {
-          setUpdateStatus('up-to-date');
-          setUpdateInfo({ currentVersion: res.version });
+          dispatchUpdate({ type: 'UP_TO_DATE', version: res.version });
         }
       } else {
-        setUpdateStatus('error');
+        dispatchUpdate({ type: 'ERROR' });
         const msg = res?.error || 'Could not check for updates.';
         notify(msg, 'error');
         alert(msg);
       }
     } else {
-      setUpdateStatus('error');
+      dispatchUpdate({ type: 'ERROR' });
       alert('Updates require the desktop app.');
     }
   };
@@ -352,14 +418,12 @@ export default function Settings({
       return;
     }
 
-    setDownloadState('downloading');
-    setDownloadPercent(0);
-    setIsUpdateModalOpen(false);
+    dispatchUpdate({ type: 'DOWNLOAD_START' });
     notify(`Downloading ShopMate v${updateInfo.version}...`, 'info');
 
     const res = await ipc.invoke('download-update');
     if (!res || !res.success) {
-      setDownloadState('error');
+      dispatchUpdate({ type: 'ERROR' });
       const msg = res?.error || 'Could not start update download.';
       notify(msg, 'error');
       alert(msg);
@@ -389,25 +453,24 @@ export default function Settings({
     const ipc = getIpc();
     if (!ipc || typeof ipc.on !== 'function') return;
 
-    const onProgress = (_event, pct) => {
-      setDownloadState('downloading');
-      setDownloadPercent(pct);
+    const onProgress = (arg1, arg2) => {
+      const pct = typeof arg1 === 'number' ? arg1 : arg2;
+      if (typeof pct === 'number') {
+        dispatchUpdate({ type: 'DOWNLOAD_PROGRESS', percent: Math.round(pct) });
+      }
     };
 
     const onDownloaded = (info) => {
-      setDownloadState('downloaded');
-      setDownloadPercent(100);
-      if (info?.version) {
-        setUpdateInfo((prev) => ({ ...prev, version: info.version }));
-      }
+      dispatchUpdate({ type: 'DOWNLOAD_COMPLETE', version: info?.version });
       notify(
         'Update downloaded. Click "Restart & install" to apply.',
         'success',
       );
     };
 
-    const onError = (_event, message) => {
-      setDownloadState('error');
+    const onError = (arg1, arg2) => {
+      const message = typeof arg1 === 'string' ? arg1 : arg2;
+      dispatchUpdate({ type: 'ERROR' });
       const errMsg = message || 'Update download failed.';
       notify(errMsg, 'error');
     };
@@ -438,7 +501,7 @@ export default function Settings({
         const res = await ipc.invoke('save-settings', { theme: applied });
         if (!res?.success) {
           console.warn('Theme saved locally but DB write failed:', res?.error);
-          // do NOT revert â€” localStorage remains authoritative
+          // do NOT revert — localStorage remains authoritative
         }
       } catch (err) {
         console.error('Failed to persist theme setting:', err);
@@ -1476,7 +1539,7 @@ export default function Settings({
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
-                  Downloading update v{updateInfo.version}â€¦ {downloadPercent}%
+                  Downloading update v{updateInfo.version}… {downloadPercent}%
                 </div>
               )}
 
@@ -1529,6 +1592,35 @@ export default function Settings({
                   : `Free Trial active (${licenseInfo?.daysRemaining ?? 7} days remaining). Enter a license key anytime to unlock lifetime access.`}
               </p>
             </div>
+
+            {licenseInfo && !licenseInfo.isTrial && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '14px 16px',
+                  borderRadius: '10px',
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  marginBottom: '18px',
+                }}
+              >
+                <img
+                  src={verifiedBadgeImg}
+                  alt="Verified"
+                  style={{ width: '24px', height: '24px', objectFit: 'contain', flexShrink: 0 }}
+                />
+                <div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#10b981' }}>
+                    Software Activated &amp; Verified
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--ink-fg-2)', marginTop: '2px' }}>
+                    Your terminal has an active, cryptographically signed ShopMate POS license.
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div
               style={{
@@ -1732,25 +1824,35 @@ export default function Settings({
                     color: 'var(--ink-fg)',
                   }}
                 >
-                  Support and developer contact
+                  Developer &amp; Support
                 </h4>
+                <p style={{ ...typeScale.helper, margin: '2px 0 8px 0', color: 'var(--ink-fg-3)' }}>
+                  Developed by Fahad — for license keys, custom features, or technical support, reach out anytime:
+                </p>
                 <div
                   style={{
                     ...typeScale.body,
                     color: 'var(--ink-fg)',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '6px',
+                    gap: '10px',
                     fontVariantNumeric: 'tabular-nums',
                   }}
                 >
-                  <div>
-                    <span style={{ color: 'var(--ink-fg-3)' }}>Email: </span>
-                    fahadfida400@gmail.com
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--brand-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="2" y="4" width="20" height="16" rx="2" />
+                      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                    </svg>
+                    <span style={{ color: 'var(--ink-fg-3)', minWidth: '72px' }}>Email:</span>
+                    <span style={{ fontWeight: 500 }}>fahadfida400@gmail.com</span>
                   </div>
-                  <div>
-                    <span style={{ color: 'var(--ink-fg-3)' }}>WhatsApp: </span>
-                    +92 331 546 9223
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                    </svg>
+                    <span style={{ color: 'var(--ink-fg-3)', minWidth: '72px' }}>WhatsApp:</span>
+                    <span style={{ fontWeight: 500 }}>+92 331 546 9223</span>
                   </div>
                 </div>
               </div>

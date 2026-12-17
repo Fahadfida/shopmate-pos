@@ -492,7 +492,7 @@ export default function Reports({ currentUser }) {
             <div class="doc-header">
               <div>
                 <h1>Business Financial Statement</h1>
-                <p>ShopMate POS â€” ${displayScope}</p>
+                <p>ShopMate POS — ${displayScope}</p>
               </div>
               <div class="meta">
                 <p><strong>Period:</strong> ${displayScope}</p>
@@ -504,7 +504,7 @@ export default function Reports({ currentUser }) {
             ${showRevenue ? `
             <div class="section">
               <div class="sec-title">Revenue &amp; Cash Inflow:</div>
-              <div class="row"><span>Total Retail Sales (${d.sales.count} invoices Â· ${d.sales.operators} operators):</span><span class="amt">Rs. ${Number(d.sales.total).toLocaleString()}</span></div>
+              <div class="row"><span>Total Retail Sales (${d.sales.count} invoices · ${d.sales.operators} operators):</span><span class="amt">Rs. ${Number(d.sales.total).toLocaleString()}</span></div>
               <div class="row sub"><span>Cash Inflow (Cash Sales):</span><span class="amt">Rs. ${Number(d.cashIn).toLocaleString()}</span></div>
               <div class="row sub"><span>Credit Sales (Receivable):</span><span class="amt">Rs. ${Number(d.sales.credit).toLocaleString()}</span></div>
               <div class="row sub"><span>COD Sales:</span><span class="amt">Rs. ${Number(d.sales.cod).toLocaleString()}</span></div>
@@ -538,7 +538,7 @@ export default function Reports({ currentUser }) {
             </div>
 
             <div class="footer">
-              ShopMate POS Â· Automated Financial Statement Â· Confidential â€” Internal Use Only
+              ShopMate POS · Automated Financial Statement · Confidential — Internal Use Only
             </div>
           </body>
         </html>
@@ -736,7 +736,7 @@ export default function Reports({ currentUser }) {
             }}
           >
             <RefreshIcon />
-            <span>{loading ? 'Loadingâ€¦' : 'Refresh'}</span>
+            <span>{loading ? 'Loading…' : 'Refresh'}</span>
           </button>
 
           <button
@@ -758,7 +758,7 @@ export default function Reports({ currentUser }) {
             }}
           >
             <DownloadIcon />
-            <span>{exporting ? 'Exportingâ€¦' : 'Export PDF'}</span>
+            <span>{exporting ? 'Exporting…' : 'Export PDF'}</span>
           </button>
         </div>
       </div>

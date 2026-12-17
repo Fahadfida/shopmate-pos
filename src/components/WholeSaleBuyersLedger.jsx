@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getIpc } from '../utils/ipc';
 import { TransactionModal, ModalDataPoint } from './ui/TransactionModal';
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Helpers
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const getInitials = (name) => {
   if (!name) return '?';
   const words = name.trim().split(' ');
@@ -17,9 +17,9 @@ const fmt = (n) =>
     maximumFractionDigits: 2,
   })}`;
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Icons (Lucide 16px 1.5 stroke)
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const iconBase = {
   width: 16,
   height: 16,
@@ -89,9 +89,9 @@ const UserIcon = () => (
   </svg>
 );
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Primitives
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const SegmentChip = ({ active, onClick, icon, children }) => (
   <button
     type="button"
@@ -224,11 +224,12 @@ const ModalHeader = ({ title, onClose }) => (
   </div>
 );
 
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // KhataLedger (Wholesale)
-// ─────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function KhataLedger({ currentUser, showToast }) {
   const [customers, setCustomers] = useState([]);
+  const [partySearch, setPartySearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [ledgerEntries, setLedgerEntries] = useState([]);
   const [inventoryItems, setInventoryItems] = useState([]);
@@ -352,7 +353,7 @@ export default function KhataLedger({ currentUser, showToast }) {
     setConfirmDelete(null);
   };
 
-  // ── Handlers
+  // â”€â”€ Handlers
   const handleSaveCustomer = async (e) => {
     e.preventDefault();
     const ipc = getIpc();
@@ -588,11 +589,11 @@ export default function KhataLedger({ currentUser, showToast }) {
       <div class="info">
         <div><strong>Credit limit:</strong> ${fmt(selectedCustomer.credit_limit)}</div>
         <div><strong>Account:</strong> #${selectedCustomer.id}</div>
-        <div><strong>Range:</strong> ${filterStartDate || 'Start'} → ${filterEndDate || 'Now'}</div>
+        <div><strong>Range:</strong> ${filterStartDate || 'Start'} â†’ ${filterEndDate || 'Now'}</div>
         <div><strong>Balance:</strong> ${fmt(selectedCustomer.balance)}</div>
       </div>
       <table>
-        <thead><tr><th>Date</th><th>Particulars</th><th class="r">Debit +</th><th class="r">Credit −</th><th class="r">Balance</th></tr></thead>
+        <thead><tr><th>Date</th><th>Particulars</th><th class="r">Debit +</th><th class="r">Credit âˆ’</th><th class="r">Balance</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
       <div class="total">
@@ -729,28 +730,48 @@ export default function KhataLedger({ currentUser, showToast }) {
             Khata for wholesale buyers
           </p>
         </div>
-        <button
-          onClick={() => {
-            setEditingCustomer(null);
-            setCustomerForm(emptyCustomerForm());
-            setIsCustomerModalOpen(true);
-          }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '8px 14px',
-            fontSize: '0.8rem',
-            fontWeight: 500,
-            background: 'var(--brand-primary)',
-            color: '#ffffff',
-            border: 'none',
-            borderRadius: '8px',
-            cursor: 'pointer',
-          }}
-        >
-          <PlusIcon /> Add party
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <input
+            type="search"
+            aria-label="Search wholesalers"
+            placeholder="Search wholesalers..."
+            value={partySearch}
+            onChange={(e) => setPartySearch(e.target.value)}
+            style={{
+              padding: '7px 12px',
+              fontSize: '0.8rem',
+              borderRadius: '8px',
+              border: '1px solid var(--ink-3)',
+              background: 'var(--ink-1)',
+              color: 'var(--ink-fg)',
+              width: '190px',
+              outline: 'none',
+            }}
+          />
+          <button
+            onClick={() => {
+              setEditingCustomer(null);
+              setCustomerForm(emptyCustomerForm());
+              setIsCustomerModalOpen(true);
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              fontSize: '0.8rem',
+              fontWeight: 500,
+              background: 'var(--brand-primary)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <PlusIcon /> Add party
+          </button>
+        </div>
       </div>
 
       {/* Party grid */}
@@ -784,116 +805,88 @@ export default function KhataLedger({ currentUser, showToast }) {
       ) : (
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-            gap: '12px',
-            maxHeight: '190px',
-            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'row',
+            gap: '8px',
+            overflowX: 'auto',
+            paddingBottom: '4px',
+            flexShrink: 0,
           }}
         >
-          {customers.map((c) => {
-            const selected = selectedCustomer?.id === c.id;
-            const owes = c.balance > 0;
-            return (
-              <button
-                key={c.id}
-                onClick={() => setSelectedCustomer(c)}
-                style={{
-                  position: 'relative',
-                  textAlign: 'left',
-                  background: selected ? 'var(--ink-1)' : 'var(--ink-0)',
-                  border: '1px solid var(--ink-3)',
-                  borderRadius: '10px',
-                  padding: '12px',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  fontFamily: 'inherit',
-                  width: '230px',
-                }}
-              >
-                {selected && (
+          {customers
+            .filter((c) =>
+              !partySearch.trim() ||
+              c.name.toLowerCase().includes(partySearch.toLowerCase()) ||
+              (c.phone || '').toLowerCase().includes(partySearch.toLowerCase()),
+            )
+            .map((c) => {
+              const selected = selectedCustomer?.id === c.id;
+              const owes = c.balance > 0;
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCustomer(c)}
+                  style={{
+                    flexShrink: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    background: selected ? 'var(--brand-primary)' : 'var(--ink-0)',
+                    color: selected ? '#ffffff' : 'var(--ink-fg)',
+                    border: selected ? '1px solid var(--brand-primary)' : '1px solid var(--ink-3)',
+                    borderRadius: '9999px',
+                    padding: '6px 14px',
+                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    fontWeight: selected ? 600 : 500,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {c.avatar ? (
+                    <img
+                      src={c.avatar}
+                      alt=""
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <span
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: '50%',
+                        background: selected ? 'rgba(255,255,255,0.2)' : 'var(--ink-2)',
+                        color: selected ? '#ffffff' : 'var(--ink-fg-2)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '0.65rem',
+                        fontWeight: 700,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {(c.name || '?').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                  <span>{c.name}</span>
                   <span
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      top: 10,
-                      bottom: 10,
-                      width: '3px',
-                      borderRadius: '2px',
-                      background: 'var(--brand-primary)',
-                    }}
-                  />
-                )}
-                {c.avatar ? (
-                  <img
-                    src={c.avatar}
-                    alt=""
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      flexShrink: 0,
-                    }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: '50%',
-                      background: 'var(--ink-2)',
-                      color: 'var(--ink-fg-2)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      flexShrink: 0,
-                      border: '1px solid var(--ink-3)',
-                    }}
-                  >
-                    {getInitials(c.name)}
-                  </div>
-                )}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: '0.85rem',
-                      fontWeight: 500,
-                      color: 'var(--ink-fg)',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {c.name}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.7rem',
-                      color: 'var(--ink-fg-3)',
-                      marginTop: '2px',
-                    }}
-                  >
-                    {c.phone || 'No phone'}
-                  </div>
-                  <div
                     className="monospace tabular"
                     style={{
                       fontSize: '0.72rem',
-                      marginTop: '4px',
-                      color: owes ? 'var(--ink-danger)' : 'var(--ink-fg-2)',
+                      opacity: selected ? 0.9 : 0.75,
+                      color: selected ? '#ffffff' : owes ? 'var(--ink-danger)' : 'var(--ink-success)',
                     }}
                   >
-                    {owes ? fmt(c.balance) : 'Clear'}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+                    Rs. {Math.abs(c.balance || 0).toLocaleString()}
+                  </span>
+                </button>
+              );
+            })}
         </div>
       )}
 
@@ -1220,7 +1213,7 @@ export default function KhataLedger({ currentUser, showToast }) {
                   color: 'var(--ink-fg)',
                 }}
               />
-              <span style={{ color: 'var(--ink-fg-3)' }}>→</span>
+              <span style={{ color: 'var(--ink-fg-3)' }}>â†’</span>
               <input
                 type="date"
                 value={filterEndDate}
@@ -1295,7 +1288,7 @@ export default function KhataLedger({ currentUser, showToast }) {
               <span>Type</span>
               <span style={{ textAlign: 'center' }}>Qty</span>
               <span style={{ textAlign: 'right' }}>Debit +</span>
-              <span style={{ textAlign: 'right' }}>Credit −</span>
+              <span style={{ textAlign: 'right' }}>Credit âˆ’</span>
               <span style={{ textAlign: 'right' }}>Balance</span>
               <span style={{ textAlign: 'center' }}></span>
             </div>
@@ -1425,7 +1418,7 @@ export default function KhataLedger({ currentUser, showToast }) {
                       </span>
                     </div>
 
-                    {/* 👇 NEW: Quantity Cell 👇 */}
+                    {/* ðŸ‘‡ NEW: Quantity Cell ðŸ‘‡ */}
                     <span
                       className="monospace tabular"
                       style={{
@@ -1547,7 +1540,7 @@ export default function KhataLedger({ currentUser, showToast }) {
         )
       )}
 
-      {/* ────────── ADD ENTRY MODAL ────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ ADD ENTRY MODAL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {isAddEntryModalOpen && (
         <Modal onClose={() => setIsAddEntryModalOpen(false)} width={480}>
           <ModalHeader
@@ -1789,7 +1782,7 @@ export default function KhataLedger({ currentUser, showToast }) {
                 label={
                   selectedRecord.debit > 0
                     ? 'Amount Owed (+)'
-                    : 'Amount Paid (−)'
+                    : 'Amount Paid (âˆ’)'
                 }
                 value={`Rs. ${(selectedRecord.debit || selectedRecord.credit || 0).toLocaleString()}`}
                 isMonospace
@@ -2009,7 +2002,7 @@ export default function KhataLedger({ currentUser, showToast }) {
         </TransactionModal>
       )}
 
-      {/* ────────── CUSTOMER PROFILE MODAL ────────── */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ CUSTOMER PROFILE MODAL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {isCustomerModalOpen && (
         <Modal onClose={() => setIsCustomerModalOpen(false)} width={460}>
           <ModalHeader

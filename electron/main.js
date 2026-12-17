@@ -1,4 +1,4 @@
-﻿import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import db, { initDB } from './database.js';
@@ -2536,3 +2536,7 @@ ipcMain.handle('delete-consignment-item', (event, { id, currentUser }) => {
   }
 });
 
+
+ipcMain.handle('get-app-version', () => {
+  return app.getVersion();
+});
