@@ -2,7 +2,7 @@
 
 ShopMate is an offline-first, enterprise-grade Point of Sale (POS) and customer ledger management system built for Windows. It is designed for speed, accuracy, and reliability, allowing shopkeepers to manage inventory, process sales, track customer debts (Khata), and handle supplier payables without an internet connection.
 
-![ShopMate POS](https://img.shields.io/badge/Version-1.1.0-blue)
+![ShopMate POS](https://img.shields.io/badge/Version-2.2.2-blue)
 ![Electron](https://img.shields.io/badge/Electron-28.x-47848F?logo=electron)
 ![React](https://img.shields.io/badge/React-18.x-61DAFB?logo=react)
 ![SQLite](https://img.shields.io/badge/SQLite-3.x-003B57?logo=sqlite)
