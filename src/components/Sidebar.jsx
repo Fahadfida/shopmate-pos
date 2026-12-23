@@ -132,7 +132,7 @@ const groups = [
       { id: 'purchases', label: 'Purchases', icon: icons.purchases },
       { id: 'expenses', label: 'Expenses', icon: icons.expenses },
       { id: 'refunds', label: 'Refunds & Repairs', icon: icons.refunds },
-      { id: 'consignment', label: 'Consignment', icon: icons.consignment },
+      { id: 'consignment', label: 'Commission Work', icon: icons.consignment },
     ],
   },
   {

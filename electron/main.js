@@ -444,12 +444,16 @@ ipcMain.handle(
 );
 // 3. INVENTORY & ITEMS MASTER
 ipcMain.handle('get-items', (event, showAll = true) => {
+  const baseQuery = `
+    SELECT i.*, COALESCE((SELECT SUM(sl.qty) FROM sale_lines sl WHERE sl.item_id = i.id), 0) AS total_sold
+    FROM items i
+  `;
   if (showAll) {
-    return db.prepare('SELECT * FROM items ORDER BY id DESC').all();
+    return db.prepare(`${baseQuery} ORDER BY i.id DESC`).all();
   }
   return db
     .prepare(
-      'SELECT * FROM items WHERE is_active = 1 OR is_active IS NULL ORDER BY id DESC',
+      `${baseQuery} WHERE i.is_active = 1 OR i.is_active IS NULL ORDER BY i.id DESC`,
     )
     .all();
 });
@@ -735,7 +739,17 @@ ipcMain.handle('export-ledger-pdf', async (event, htmlContent) => {
 });
 // 5. CUSTOMER KHATA & PAYMENTS
 ipcMain.handle('get-customers', () =>
-  db.prepare('SELECT * FROM customers ORDER BY id DESC').all(),
+  db
+    .prepare(
+      `
+      SELECT c.*,
+        COALESCE((SELECT SUM(cl.debit) FROM customer_ledger cl WHERE cl.customer_id = c.id), 0) AS total_billed,
+        COALESCE((SELECT SUM(cl.credit) FROM customer_ledger cl WHERE cl.customer_id = c.id), 0) AS total_paid
+      FROM customers c
+      ORDER BY c.id DESC
+    `,
+    )
+    .all(),
 );
 
 ipcMain.handle('add-customer', (event, { name, phone, credit_limit }) => {
@@ -1008,12 +1022,18 @@ ipcMain.handle('delete-expense', (event, { expenseId, currentUser }) => {
 
 // 1. Get Suppliers (Supports filter for active/archived)
 ipcMain.handle('get-suppliers', (event, showAll = true) => {
+  const baseQuery = `
+    SELECT s.*,
+      COALESCE((SELECT SUM(sl.debit) FROM supplier_ledger sl WHERE sl.supplier_id = s.id), 0) AS total_billed,
+      COALESCE((SELECT SUM(sl.credit) FROM supplier_ledger sl WHERE sl.supplier_id = s.id), 0) AS total_paid
+    FROM suppliers s
+  `;
   if (showAll) {
-    return db.prepare('SELECT * FROM suppliers ORDER BY id DESC').all();
+    return db.prepare(`${baseQuery} ORDER BY s.id DESC`).all();
   }
   return db
     .prepare(
-      'SELECT * FROM suppliers WHERE is_active = 1 OR is_active IS NULL ORDER BY id DESC',
+      `${baseQuery} WHERE s.is_active = 1 OR s.is_active IS NULL ORDER BY s.id DESC`,
     )
     .all();
 });
@@ -2245,7 +2265,7 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
     const refundsRow = runQuery(refundsSql, rangeParams);
 
     // --- EXPENSES ---
-    const expensesSql = `SELECT COALESCE(SUM(amount), 0) AS total FROM business_expenses ${whereClause}`;
+    const expensesSql = `SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM business_expenses ${whereClause}`;
     const expensesRow = runQuery(expensesSql, rangeParams);
 
     const prevExpensesSql = `SELECT COALESCE(SUM(amount), 0) AS total FROM business_expenses ${prevWhereClause}`;
@@ -2254,6 +2274,21 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
     // --- PURCHASES ---
     const purchasesSql = `SELECT COALESCE(SUM(qty_received * unit_cost), 0) AS total FROM purchase_lines ${whereClause}`;
     const purchasesRow = runQuery(purchasesSql, rangeParams);
+
+    // --- CONSIGNMENT / COMMISSION INCOME ---
+    let commSql = `
+      SELECT COALESCE(SUM((sl.qty * sl.price) * (COALESCE(i.commission_rate, 0) / 100.0)), 0) AS commission
+      FROM sale_lines sl
+      JOIN sales s ON s.id = sl.sale_id
+      JOIN items i ON i.id = sl.item_id
+      WHERE i.is_consignment = 1
+    `;
+    const commParams = hasRange ? [startDate, endDate] : [];
+    if (hasRange) {
+      commSql += ` AND date(s.date, 'localtime') BETWEEN date(?) AND date(?)`;
+    }
+    const commRow = db.prepare(commSql).get(...commParams);
+    const commission = commRow?.commission || 0;
 
     // --- STOCK (Static, no date filter) ---
     const stockRow = db
@@ -2265,7 +2300,7 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
         COALESCE(SUM(stock_qty * avg_cost), 0) AS stock_value,
         COUNT(*) AS total_skus
       FROM items
-      WHERE is_active = 1
+      WHERE is_active = 1 OR is_active IS NULL
     `,
       )
       .get();
@@ -2273,12 +2308,12 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
     // --- BALANCES (Static) ---
     const supplierRow = db
       .prepare(
-        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS payables FROM suppliers WHERE is_active = 1`,
+        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS payables FROM suppliers WHERE is_active = 1 OR is_active IS NULL`,
       )
       .get();
     const customerRow = db
       .prepare(
-        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS receivables FROM customers WHERE is_active = 1`,
+        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS receivables FROM customers WHERE is_active = 1 OR is_active IS NULL`,
       )
       .get();
 
@@ -2305,7 +2340,7 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
         : db.prepare(topItemSql).get();
 
     const cashIn = salesRow.cash;
-    const netCash = cashIn - refundsRow.refunds - expensesRow.total;
+    const netCash = cashIn + commission - refundsRow.refunds - expensesRow.total;
 
     return {
       success: true,
@@ -2325,10 +2360,15 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
       },
       cashIn,
       netCash,
+      commission,
       refunds: refundsRow.refunds,
       repairs: refundsRow.repairs,
       repairsPending: refundsRow.repairs_pending,
-      expenses: { total: expensesRow.total, prevTotal: prevExpensesRow.total },
+      expenses: {
+        total: expensesRow.total,
+        count: expensesRow.count || 0,
+        prevTotal: prevExpensesRow.total,
+      },
       purchases: purchasesRow.total,
       stock: {
         lowStock: stockRow.low_stock,
@@ -2392,9 +2432,10 @@ ipcMain.handle('get-consignment-data', () => {
     const items = db
       .prepare(
         `
-      SELECT * FROM items 
-      WHERE is_consignment = 1 AND is_active = 1
-      ORDER BY id DESC
+      SELECT i.*, COALESCE((SELECT SUM(sl.qty) FROM sale_lines sl WHERE sl.item_id = i.id), 0) AS total_sold
+      FROM items i
+      WHERE i.is_consignment = 1 AND i.is_active = 1
+      ORDER BY i.id DESC
     `,
       )
       .all();

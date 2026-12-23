@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useId } from 'react';
 import { getIpc } from '../utils/ipc';
+import { compressImageFile } from '../utils/compressImage';
 
 // ─────────────────────────────────────────────────────────────
 // Helpers
@@ -291,16 +292,17 @@ export default function Inventory({ currentUser, showToast }) {
     return Math.round((base + base * (pct / 100)) * 100) / 100;
   };
 
-  const handleImageUpload = (e, isEditing = false) => {
+  const handleImageUpload = async (e, isEditing = false) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
+    try {
+      const compressed = await compressImageFile(file, 320, 0.78);
       if (isEditing)
-        setEditingItem((prev) => ({ ...prev, image_path: reader.result }));
-      else setItemForm((prev) => ({ ...prev, image_path: reader.result }));
-    };
-    reader.readAsDataURL(file);
+        setEditingItem((prev) => ({ ...prev, image_path: compressed }));
+      else setItemForm((prev) => ({ ...prev, image_path: compressed }));
+    } catch {
+      toast('Could not load image.', 'error');
+    }
   };
 
   const resetAddModalState = () => {
@@ -860,8 +862,8 @@ export default function Inventory({ currentUser, showToast }) {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-              gap: '16px',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))',
+              gap: '12px',
             }}
           >
             {filteredItems.map((item) => {
@@ -872,7 +874,7 @@ export default function Inventory({ currentUser, showToast }) {
                   style={{
                     background: archived ? 'var(--ink-1)' : 'var(--ink-0)',
                     border: '1px solid var(--ink-3)',
-                    borderRadius: '12px',
+                    borderRadius: '10px',
                     overflow: 'hidden',
                     display: 'flex',
                     flexDirection: 'column',
@@ -881,7 +883,7 @@ export default function Inventory({ currentUser, showToast }) {
                   {/* IMAGE HEADER WITH FLOATING ACTIONS */}
                   <div
                     style={{
-                      height: '140px',
+                      height: '100px',
                       background: 'var(--ink-1)',
                       borderBottom: '1px solid var(--ink-3)',
                       position: 'relative',
@@ -894,10 +896,12 @@ export default function Inventory({ currentUser, showToast }) {
                       <img
                         src={item.image_path}
                         alt={item.name}
+                        loading="lazy"
+                        decoding="async"
                         style={{
                           width: '100%',
                           height: '100%',
-                          objectFit: 'contain',
+                          objectFit: 'cover',
                         }}
                       />
                     ) : (
@@ -1031,12 +1035,13 @@ export default function Inventory({ currentUser, showToast }) {
                     <div
                       style={{
                         fontWeight: 600,
-                        fontSize: '0.9375rem',
+                        fontSize:
+                          (item.name || '').length > 26 ? '0.78rem' : '0.86rem',
+                        lineHeight: 1.3,
                         marginBottom: '8px',
                         color: 'var(--ink-fg)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        whiteSpace: 'normal',
+                        wordBreak: 'break-word',
                       }}
                       title={item.name}
                     >
@@ -1047,8 +1052,9 @@ export default function Inventory({ currentUser, showToast }) {
                       style={{
                         display: 'flex',
                         gap: '6px',
-                        marginBottom: '16px',
+                        marginBottom: '10px',
                         alignItems: 'center',
+                        flexWrap: 'wrap',
                       }}
                     >
                       <span
@@ -1067,6 +1073,37 @@ export default function Inventory({ currentUser, showToast }) {
                       >
                         {item.stock_qty} {item.unit || 'pcs'}
                       </span>
+                      <span
+                        className="monospace tabular"
+                        title="Total pieces sold overall"
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 500,
+                          color: 'var(--brand-primary)',
+                          border: '1px solid var(--ink-3)',
+                          background: 'var(--ink-1)',
+                          padding: '2px 6px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        Sold: {Number(item.total_sold || 0).toLocaleString()}
+                      </span>
+                      {item.is_consignment === 1 && (
+                        <span
+                          title={`Commission Work · Owner: ${item.consignment_owner || 'Partner'}`}
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 600,
+                            color: '#7c3aed',
+                            background: 'rgba(139, 92, 246, 0.12)',
+                            border: '1px solid rgba(139, 92, 246, 0.35)',
+                            padding: '2px 6px',
+                            borderRadius: '6px',
+                          }}
+                        >
+                          Commission{item.consignment_owner ? ` · ${item.consignment_owner}` : ''}
+                        </span>
+                      )}
                       {archived && (
                         <span
                           style={{
@@ -1248,6 +1285,8 @@ export default function Inventory({ currentUser, showToast }) {
                         <img
                           src={item.image_path}
                           alt={item.name}
+                          loading="lazy"
+                          decoding="async"
                           style={{
                             width: '100%',
                             height: '100%',
@@ -1277,6 +1316,23 @@ export default function Inventory({ currentUser, showToast }) {
                       }}
                     >
                       {item.name}
+                      {item.is_consignment === 1 && (
+                        <span
+                          title={`Commission Work · Owner: ${item.consignment_owner || 'Partner'}`}
+                          style={{
+                            marginLeft: '6px',
+                            fontSize: '0.66rem',
+                            fontWeight: 600,
+                            color: '#7c3aed',
+                            background: 'rgba(139, 92, 246, 0.12)',
+                            border: '1px solid rgba(139, 92, 246, 0.35)',
+                            padding: '1px 5px',
+                            borderRadius: '5px',
+                          }}
+                        >
+                          Commission
+                        </span>
+                      )}
                       {archived && (
                         <span
                           style={{

@@ -774,7 +774,7 @@ export default function KhataLedger({ currentUser, showToast }) {
         </div>
       </div>
 
-      {/* Party grid */}
+      {/* Party quick-switch strip (shown when a party is already open) */}
       {customers.length === 0 ? (
         <div
           style={{
@@ -802,7 +802,7 @@ export default function KhataLedger({ currentUser, showToast }) {
             Add your first wholesale buyer to start tracking their khata.
           </div>
         </div>
-      ) : (
+      ) : selectedCustomer ? (
         <div
           style={{
             display: 'flex',
@@ -888,7 +888,7 @@ export default function KhataLedger({ currentUser, showToast }) {
               );
             })}
         </div>
-      )}
+      ) : null}
 
       {/* MAIN LEDGER */}
       {selectedCustomer ? (
@@ -1342,16 +1342,18 @@ export default function KhataLedger({ currentUser, showToast }) {
                       gridTemplateColumns: ledgerGridTemplate,
                       gap: '12px',
                       alignItems: 'center',
-                      padding: '11px 14px',
+                      padding: '9px 12px',
                       fontSize: '0.8rem',
-                      borderRadius: '8px',
-                      border: isHovered
-                        ? '1px solid var(--brand-primary)'
-                        : '1px solid var(--ink-3)',
+                      borderRadius: 0,
+                      borderTop: 'none',
+                      borderRight: 'none',
+                      borderBottom: '1px solid var(--ink-3)',
+                      borderLeft: isHovered
+                        ? '3px solid var(--brand-primary)'
+                        : '3px solid transparent',
                       cursor: 'pointer',
-                      background: isHovered ? 'var(--ink-2)' : 'var(--ink-1)',
-                      transition: 'all 0.14s ease',
-                      transform: isHovered ? 'translateY(-1px)' : 'none',
+                      background: isHovered ? 'var(--ink-1)' : 'transparent',
+                      transition: 'background-color 120ms ease',
                     }}
                   >
                     {/* Date */}
@@ -1518,23 +1520,134 @@ export default function KhataLedger({ currentUser, showToast }) {
           <div
             style={{
               flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
+              overflowY: 'auto',
               background: 'var(--ink-0)',
               borderRadius: '12px',
               border: '1px solid var(--ink-3)',
-              color: 'var(--ink-fg-3)',
-              gap: '8px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
             }}
           >
-            <BookIcon />
-            <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>
-              Select a party
+            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink-fg-2)' }}>
+              Wholesale Buyers ({customers.length}) — Click a card to open khata
             </div>
-            <div style={{ fontSize: '0.75rem' }}>
-              Choose a wholesale buyer above to view their khata.
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: '12px',
+                alignContent: 'start',
+              }}
+            >
+              {customers
+                .filter(
+                  (c) =>
+                    !partySearch.trim() ||
+                    c.name.toLowerCase().includes(partySearch.toLowerCase()) ||
+                    (c.phone || '').toLowerCase().includes(partySearch.toLowerCase()),
+                )
+                .map((c) => {
+                  const owes = c.balance > 0;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => setSelectedCustomer(c)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px',
+                        padding: '14px',
+                        borderRadius: '10px',
+                        background: 'var(--ink-1)',
+                        border: '1px solid var(--ink-3)',
+                        color: 'var(--ink-fg)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        {c.avatar ? (
+                          <img
+                            src={c.avatar}
+                            alt=""
+                            style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                          />
+                        ) : (
+                          <span
+                            style={{
+                              width: 34,
+                              height: 34,
+                              borderRadius: '50%',
+                              background: 'var(--ink-2)',
+                              color: 'var(--ink-fg-2)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {(c.name || '?').slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: '0.86rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {c.name}
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: 'var(--ink-fg-3)', marginTop: '2px' }}>
+                            {c.phone || 'No phone'}
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                          paddingTop: '10px',
+                          borderTop: '1px solid var(--ink-3)',
+                          fontSize: '0.74rem',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ color: 'var(--ink-fg-3)' }}>Total Billed</span>
+                          <span className="monospace tabular" style={{ fontWeight: 600, color: 'var(--ink-fg)' }}>
+                            {fmt(c.total_billed || 0)}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ color: 'var(--ink-fg-3)' }}>Total Paid</span>
+                          <span className="monospace tabular" style={{ fontWeight: 600, color: 'var(--ink-success)' }}>
+                            {fmt(c.total_paid || 0)}
+                          </span>
+                        </div>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            paddingTop: '4px',
+                            borderTop: '1px dashed var(--ink-3)',
+                          }}
+                        >
+                          <span style={{ color: 'var(--ink-fg-2)', fontWeight: 600 }}>Dues</span>
+                          <span
+                            className="monospace tabular"
+                            style={{
+                              fontWeight: 700,
+                              color: owes ? 'var(--ink-danger)' : 'var(--ink-success)',
+                            }}
+                          >
+                            {owes ? fmt(c.balance) : 'Clear'}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
             </div>
           </div>
         )

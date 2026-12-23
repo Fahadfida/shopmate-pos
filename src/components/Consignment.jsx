@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getIpc } from '../utils/ipc';
+import { compressImageFile } from '../utils/compressImage';
 
 const fmtMoney = (n) => `Rs. ${Number(n || 0).toLocaleString()}`;
 
@@ -81,13 +82,14 @@ export default function Consignment({ currentUser, showToast }) {
     loadData();
   }, []);
 
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () =>
-        setForm((prev) => ({ ...prev, image_path: reader.result }));
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 320, 0.78);
+      setForm((prev) => ({ ...prev, image_path: compressed }));
+    } catch {
+      showToast('Could not load image.', 'error');
     }
   };
 
@@ -249,7 +251,7 @@ export default function Consignment({ currentUser, showToast }) {
         >
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', minWidth: 0 }}>
             <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
-              Consignment Hub
+              Commission Work
             </h2>
             <span
               style={{
@@ -336,8 +338,8 @@ export default function Consignment({ currentUser, showToast }) {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-              gap: '16px',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(215px, 1fr))',
+              gap: '12px',
             }}
           >
             {data.items.length === 0 ? (
@@ -360,7 +362,7 @@ export default function Consignment({ currentUser, showToast }) {
                   key={i.id}
                   style={{
                     background: 'var(--ink-0)',
-                    borderRadius: '12px',
+                    borderRadius: '10px',
                     border: '1px solid var(--ink-3)',
                     overflow: 'hidden',
                     display: 'flex',
@@ -370,7 +372,7 @@ export default function Consignment({ currentUser, showToast }) {
                   {/* IMAGE CONTAINER WITH FLOATING ACTIONS */}
                   <div
                     style={{
-                      height: '140px',
+                      height: '100px',
                       background: 'var(--ink-1)',
                       display: 'flex',
                       alignItems: 'center',
@@ -383,6 +385,8 @@ export default function Consignment({ currentUser, showToast }) {
                       <img
                         src={i.image_path}
                         alt={i.name}
+                        loading="lazy"
+                        decoding="async"
                         style={{
                           width: '100%',
                           height: '100%',
@@ -493,6 +497,47 @@ export default function Consignment({ currentUser, showToast }) {
                       <strong style={{ color: 'var(--ink-fg-2)' }}>
                         {i.consignment_owner}
                       </strong>
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '6px',
+                        marginBottom: '10px',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span
+                        className="monospace tabular"
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 500,
+                          color:
+                            i.stock_qty <= 5
+                              ? 'var(--ink-danger)'
+                              : 'var(--ink-fg-2)',
+                          border: '1px solid var(--ink-3)',
+                          padding: '2px 6px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        {i.stock_qty} {i.unit || 'pcs'}
+                      </span>
+                      <span
+                        className="monospace tabular"
+                        title="Total pieces sold overall"
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 500,
+                          color: 'var(--brand-primary)',
+                          border: '1px solid var(--ink-3)',
+                          background: 'var(--ink-1)',
+                          padding: '2px 6px',
+                          borderRadius: '6px',
+                        }}
+                      >
+                        Sold: {Number(i.total_sold || 0).toLocaleString()}
+                      </span>
                     </div>
                     <div
                       style={{

@@ -508,9 +508,9 @@ export default function Reports({ currentUser }) {
               <div class="row sub"><span>Cash Inflow (Cash Sales):</span><span class="amt">Rs. ${Number(d.cashIn).toLocaleString()}</span></div>
               <div class="row sub"><span>Credit Sales (Receivable):</span><span class="amt">Rs. ${Number(d.sales.credit).toLocaleString()}</span></div>
               <div class="row sub"><span>COD Sales:</span><span class="amt">Rs. ${Number(d.sales.cod).toLocaleString()}</span></div>
-              <div class="row"><span>Consignment Commission Income:</span><span class="amt">Rs. ${Number(d.commission).toLocaleString()}</span></div>
-              <div class="row"><span>Repair Revenue:</span><span class="amt">Rs. ${Number(d.repairs).toLocaleString()}</span></div>
-              <div class="row total"><span>Total Gross Inflow:</span><span class="amt">Rs. ${Number(d.sales.total + d.commission + d.repairs).toLocaleString()}</span></div>
+              <div class="row"><span>Consignment Commission Income:</span><span class="amt">Rs. ${Number(d.commission || 0).toLocaleString()}</span></div>
+              <div class="row"><span>Repair Revenue:</span><span class="amt">Rs. ${Number(d.repairs || 0).toLocaleString()}</span></div>
+              <div class="row total"><span>Total Gross Inflow:</span><span class="amt">Rs. ${Number((d.sales.total || 0) + (d.commission || 0) + (d.repairs || 0)).toLocaleString()}</span></div>
             </div>` : ''}
 
             ${showOutflows ? `
@@ -574,7 +574,7 @@ export default function Reports({ currentUser }) {
     refunds: 0,
     repairs: 0,
     repairsPending: 0,
-    expenses: { total: 0, prevTotal: 0 },
+    expenses: { total: 0, count: 0, prevTotal: 0 },
     purchases: 0,
     stock: { lowStock: 0, outOfStock: 0, value: 0, totalSkus: 0 },
     payables: 0,
@@ -882,7 +882,7 @@ export default function Reports({ currentUser }) {
               >
                 <span>Total Gross Inflow:</span>
                 <span style={{ fontFamily: 'monospace' }}>
-                  {fmtMoney(Number(d.sales.total) + Number(d.commission) + Number(d.repairs))}
+                  {fmtMoney(Number(d.sales.total || 0) + Number(d.commission || 0) + Number(d.repairs || 0))}
                 </span>
               </div>
             </div>
@@ -895,7 +895,7 @@ export default function Reports({ currentUser }) {
                 Outflows &amp; Liabilities:
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>
-                <span>Operating Expenses ({d.expenses.count} entries):</span>
+                <span>Operating Expenses ({d.expenses?.count || 0} entries):</span>
                 <span style={{ fontFamily: 'monospace', color: '#dc2626' }}>({fmtMoney(d.expenses.total)})</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0 3px 16px' }}>

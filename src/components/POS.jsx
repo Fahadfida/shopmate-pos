@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getIpc } from '../utils/ipc';
+import defaultLogoImg from '../assets/logo.png';
 
 // ─────────────────────────────────────────────────────────────
 // Helpers
@@ -676,6 +677,8 @@ export default function POS({ currentUser, showToast }) {
                           <img
                             src={item.image_path}
                             alt={item.name}
+                            loading="lazy"
+                            decoding="async"
                             style={{
                               width: '100%',
                               height: '100%',
@@ -697,12 +700,15 @@ export default function POS({ currentUser, showToast }) {
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div
                           style={{
-                            fontSize: '0.82rem',
+                            fontSize:
+                              (item.name || '').length > 26
+                                ? '0.76rem'
+                                : '0.84rem',
+                            lineHeight: 1.3,
                             fontWeight: 600,
                             color: 'var(--ink-fg)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
+                            whiteSpace: 'normal',
+                            wordBreak: 'break-word',
                           }}
                           title={item.name}
                         >
@@ -720,17 +726,62 @@ export default function POS({ currentUser, showToast }) {
                         </div>
                         <div
                           style={{
-                            fontSize: '0.7rem',
-                            color: out
-                              ? 'var(--ink-danger)'
-                              : 'var(--ink-fg-2)',
-                            marginTop: '2px',
-                            fontWeight: 500,
+                            display: 'flex',
+                            gap: '4px',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            marginTop: '4px',
                           }}
                         >
-                          {out
-                            ? 'Out of stock'
-                            : `${item.stock_qty} ${item.unit || 'pcs'} on hand`}
+                          <span
+                            className="monospace tabular"
+                            style={{
+                              fontSize: '0.66rem',
+                              color: out
+                                ? 'var(--ink-danger)'
+                                : 'var(--ink-fg-2)',
+                              background: 'var(--ink-1)',
+                              border: '1px solid var(--ink-3)',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {out
+                              ? 'Out of stock'
+                              : `${item.stock_qty} ${item.unit || 'pcs'}`}
+                          </span>
+                          <span
+                            className="monospace tabular"
+                            title="Total pieces sold overall"
+                            style={{
+                              fontSize: '0.66rem',
+                              color: 'var(--brand-primary)',
+                              background: 'var(--ink-1)',
+                              border: '1px solid var(--ink-3)',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                              fontWeight: 500,
+                            }}
+                          >
+                            Sold: {Number(item.total_sold || 0).toLocaleString()}
+                          </span>
+                          {item.is_consignment === 1 && (
+                            <span
+                              title={`Commission Work · Owner: ${item.consignment_owner || 'Partner'}`}
+                              style={{
+                                fontSize: '0.64rem',
+                                fontWeight: 600,
+                                color: '#7c3aed',
+                                background: 'rgba(139, 92, 246, 0.12)',
+                                border: '1px solid rgba(139, 92, 246, 0.35)',
+                                padding: '1px 5px',
+                                borderRadius: '4px',
+                              }}
+                            >
+                              Commission
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -890,6 +941,8 @@ export default function POS({ currentUser, showToast }) {
                           <img
                             src={item.image_path}
                             alt={item.name}
+                            loading="lazy"
+                            decoding="async"
                             style={{
                               width: '100%',
                               height: '100%',
@@ -916,9 +969,40 @@ export default function POS({ currentUser, showToast }) {
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
                         }}
                       >
-                        {item.name}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.name}
+                        </span>
+                        {item.is_consignment === 1 && (
+                          <span
+                            style={{
+                              fontSize: '0.64rem',
+                              fontWeight: 600,
+                              color: '#7c3aed',
+                              background: 'rgba(139, 92, 246, 0.12)',
+                              border: '1px solid rgba(139, 92, 246, 0.35)',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                              flexShrink: 0,
+                            }}
+                          >
+                            Commission
+                          </span>
+                        )}
+                        <span
+                          className="monospace tabular"
+                          style={{
+                            fontSize: '0.66rem',
+                            color: 'var(--brand-primary)',
+                            flexShrink: 0,
+                          }}
+                        >
+                          Sold: {Number(item.total_sold || 0).toLocaleString()}
+                        </span>
                       </div>
                     </div>
                     <span
@@ -1112,9 +1196,40 @@ export default function POS({ currentUser, showToast }) {
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
                         }}
                       >
-                        {item.name}
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.name}
+                        </span>
+                        {item.is_consignment === 1 && (
+                          <span
+                            style={{
+                              fontSize: '0.64rem',
+                              fontWeight: 600,
+                              color: '#7c3aed',
+                              background: 'rgba(139, 92, 246, 0.12)',
+                              border: '1px solid rgba(139, 92, 246, 0.35)',
+                              padding: '1px 5px',
+                              borderRadius: '4px',
+                              flexShrink: 0,
+                            }}
+                          >
+                            Commission
+                          </span>
+                        )}
+                        <span
+                          className="monospace tabular"
+                          style={{
+                            fontSize: '0.66rem',
+                            color: 'var(--brand-primary)',
+                            flexShrink: 0,
+                          }}
+                        >
+                          Sold: {Number(item.total_sold || 0).toLocaleString()}
+                        </span>
                       </div>
                       <div
                         style={{
@@ -1513,29 +1628,26 @@ export default function POS({ currentUser, showToast }) {
           >
             {/* Shop */}
             <div style={{ textAlign: 'center', marginBottom: '14px' }}>
-              {shopSettings.shop_logo ? (
-                <img
-                  src={shopSettings.shop_logo}
-                  alt="Shop"
-                  style={{
-                    maxHeight: '40px',
-                    maxWidth: '150px',
-                    objectFit: 'contain',
-                    marginBottom: '4px',
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    fontSize: '1rem',
-                    fontWeight: 600,
-                    color: 'var(--ink-fg)',
-                    fontFamily: "'Plus Jakarta Sans', sans-serif",
-                  }}
-                >
-                  {shopSettings.shop_name || 'ShopMate'}
-                </div>
-              )}
+              <img
+                src={shopSettings.shop_logo || defaultLogoImg}
+                alt="Shop"
+                style={{
+                  maxHeight: '42px',
+                  maxWidth: '140px',
+                  objectFit: 'contain',
+                  marginBottom: '6px',
+                }}
+              />
+              <div
+                style={{
+                  fontSize: '1rem',
+                  fontWeight: 700,
+                  color: 'var(--ink-fg)',
+                  fontFamily: "'Plus Jakarta Sans', sans-serif",
+                }}
+              >
+                {shopSettings.shop_name || 'ShopMate'}
+              </div>
               {shopSettings.shop_address && (
                 <div
                   style={{
@@ -1727,7 +1839,10 @@ export default function POS({ currentUser, showToast }) {
                 letterSpacing: '0.02em',
               }}
             >
-              {shopSettings?.receipt_footer || 'Thank you for your business!'}
+              <div>{shopSettings?.receipt_footer || 'Thank you for your business!'}</div>
+              <div style={{ marginTop: '4px', fontSize: '0.6rem', opacity: 0.85 }}>
+                Developed by Fahad · fahadfida400@gmail.com
+              </div>
             </div>
 
             {/* Actions */}

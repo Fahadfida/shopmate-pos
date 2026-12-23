@@ -24,6 +24,79 @@ const RefreshIcon = () => (
   </svg>
 );
 
+const smallIcon = { ...iconProps, width: 14, height: 14 };
+
+const SalesIcon = () => (
+  <svg {...smallIcon}>
+    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+    <polyline points="17 6 23 6 23 12" />
+  </svg>
+);
+
+const CalendarIcon = () => (
+  <svg {...smallIcon}>
+    <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+const CommissionIcon = () => (
+  <svg {...smallIcon}>
+    <line x1="19" y1="5" x2="5" y2="19" />
+    <circle cx="6.5" cy="6.5" r="2.5" />
+    <circle cx="17.5" cy="17.5" r="2.5" />
+  </svg>
+);
+
+const UsersIcon = () => (
+  <svg {...smallIcon}>
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+
+const TruckIcon = () => (
+  <svg {...smallIcon}>
+    <rect x="1" y="3" width="15" height="13" />
+    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+    <circle cx="5.5" cy="18.5" r="2.5" />
+    <circle cx="18.5" cy="18.5" r="2.5" />
+  </svg>
+);
+
+const BoxIcon = () => (
+  <svg {...smallIcon}>
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+    <line x1="12" y1="22.08" x2="12" y2="12" />
+  </svg>
+);
+
+const ExpenseIcon = () => (
+  <svg {...smallIcon}>
+    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+    <polyline points="14 2 14 8 20 8" />
+    <line x1="8" y1="13" x2="16" y2="13" />
+  </svg>
+);
+
+const RefundIcon = () => (
+  <svg {...smallIcon}>
+    <polyline points="1 4 1 10 7 10" />
+    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+  </svg>
+);
+
+const WrenchIcon = () => (
+  <svg {...smallIcon}>
+    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+  </svg>
+);
+
 const LoadingUI = () => (
   <div
     style={{
@@ -77,19 +150,24 @@ const Card = ({ children, style }) => (
   </div>
 );
 
-const CardTitle = ({ children, accent }) => (
+const CardTitle = ({ children, accent, icon }) => (
   <div
     style={{
       display: 'flex',
       alignItems: 'center',
-      gap: '8px',
+      gap: '7px',
       fontSize: '0.78rem',
       fontWeight: 500,
       color: 'var(--ink-fg-2)',
       marginBottom: '12px',
     }}
   >
-    {accent && (
+    {icon && (
+      <span style={{ display: 'inline-flex', color: accent || 'var(--ink-fg-3)', flexShrink: 0 }}>
+        {icon}
+      </span>
+    )}
+    {!icon && accent && (
       <span
         style={{
           display: 'inline-block',
@@ -408,7 +486,7 @@ export default function Dashboard() {
       >
         {/* HERO — Today's Sales */}
         <Card style={{ display: 'flex', flexDirection: 'column' }}>
-          <CardTitle accent="var(--brand-primary)">Today's sales</CardTitle>
+          <CardTitle accent="var(--brand-primary)" icon={<SalesIcon />}>Today's sales</CardTitle>
           <Figure size="2.25rem" color="var(--ink-fg)">
             Rs. {dailyTotal.toLocaleString()}
           </Figure>
@@ -427,7 +505,7 @@ export default function Dashboard() {
 
         {/* Compact 1 — Monthly */}
         <Card>
-          <CardTitle>This month</CardTitle>
+          <CardTitle icon={<CalendarIcon />}>This month</CardTitle>
           <Figure>Rs. {monthlyTotal.toLocaleString()}</Figure>
           <div
             style={{
@@ -442,7 +520,7 @@ export default function Dashboard() {
 
         {/* Compact 2 — Commission Income (NEW) */}
         <Card>
-          <CardTitle accent="#8b5cf6">Commission</CardTitle>
+          <CardTitle accent="#8b5cf6" icon={<CommissionIcon />}>Commission</CardTitle>
           <Figure color="#8b5cf6">
             Rs. {commissionTotal.toLocaleString()}
           </Figure>
@@ -459,7 +537,7 @@ export default function Dashboard() {
 
         {/* Compact 3 — Customer Dues */}
         <Card>
-          <CardTitle accent="var(--ink-danger)">Customer dues</CardTitle>
+          <CardTitle accent="var(--ink-danger)" icon={<UsersIcon />}>Customer dues</CardTitle>
           <Figure color="var(--ink-danger)">
             Rs. {customerDues.toLocaleString()}
           </Figure>
@@ -476,7 +554,7 @@ export default function Dashboard() {
 
         {/* Compact 4 — Supplier Payables */}
         <Card>
-          <CardTitle accent="var(--ink-warning)">Supplier debt</CardTitle>
+          <CardTitle accent="var(--ink-warning)" icon={<TruckIcon />}>Supplier debt</CardTitle>
           <Figure color="var(--ink-warning)">
             Rs. {supplierPayables.toLocaleString()}
           </Figure>
@@ -493,7 +571,7 @@ export default function Dashboard() {
 
         {/* Compact 5 — Stock Valuation */}
         <Card>
-          <CardTitle>Stock value</CardTitle>
+          <CardTitle icon={<BoxIcon />}>Stock value</CardTitle>
           <Figure>Rs. {stockValuation.toLocaleString()}</Figure>
           <div
             style={{
@@ -524,27 +602,32 @@ export default function Dashboard() {
             label: 'Total expenses',
             value: expensesTotal,
             color: 'var(--ink-danger)',
+            icon: <ExpenseIcon />,
           },
           {
             label: 'Total purchases',
             value: purchasesTotal,
             color: 'var(--ink-warning)',
+            icon: <TruckIcon />,
           },
           {
             label: 'Total refunds',
             value: refundsTotal,
             color: 'var(--ink-danger)',
+            icon: <RefundIcon />,
           },
           {
             label: 'Repairs logged',
             value: repairsCount,
             color: 'var(--ink-info)',
             isCount: true,
+            icon: <WrenchIcon />,
           },
           {
             label: 'Commission earned',
             value: commissionTotal,
             color: '#8b5cf6',
+            icon: <CommissionIcon />,
           },
         ].map((item, i) => (
           <div
@@ -562,9 +645,13 @@ export default function Dashboard() {
                 fontSize: '0.72rem',
                 color: 'var(--ink-fg-3)',
                 fontWeight: 500,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
-              {item.label}
+              <span style={{ display: 'inline-flex', color: item.color }}>{item.icon}</span>
+              <span>{item.label}</span>
             </div>
             <div
               className="monospace tabular"
