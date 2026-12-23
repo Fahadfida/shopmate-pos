@@ -335,39 +335,6 @@ export default function RefundsRepairs({ currentUser }) {
       <div
         style={{
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: 'var(--ink-0)',
-          padding: '16px 20px',
-          borderRadius: '12px',
-          border: '1px solid var(--ink-3)',
-        }}
-      >
-        <div>
-          <h2
-            style={{
-              ...typeScale.pageTitle,
-              margin: 0,
-              color: 'var(--ink-fg)',
-            }}
-          >
-            Refunds and repairs
-          </h2>
-          <p
-            style={{
-              ...typeScale.helper,
-              margin: '4px 0 0 0',
-              color: 'var(--ink-fg-3)',
-            }}
-          >
-            Process customer returns or log incoming device repairs.
-          </p>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
           gap: '16px',
           flex: 1,
           overflow: 'hidden',
@@ -412,11 +379,12 @@ export default function RefundsRepairs({ currentUser }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                padding: '6px 12px',
+                padding: '5px 10px',
+                fontSize: '0.76rem',
                 background: isManualMode
                   ? 'var(--brand-primary)'
                   : 'var(--ink-1)',
-                color: isManualMode ? 'var(--ink-0)' : 'var(--ink-fg-2)',
+                color: isManualMode ? '#ffffff' : 'var(--ink-fg-2)',
                 border: '1px solid var(--ink-3)',
                 borderRadius: '8px',
                 cursor: 'pointer',
@@ -455,20 +423,21 @@ export default function RefundsRepairs({ currentUser }) {
                   style={{
                     ...typeScale.control,
                     flex: 1,
-                    minHeight: '38px',
-                    padding: '8px 12px',
+                    minHeight: '32px',
+                    padding: '6px 10px',
+                    fontSize: '0.78rem',
                     borderRadius: '8px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '8px',
+                    gap: '6px',
                     background:
                       form.type === 'REFUND'
                         ? 'var(--ink-danger)'
                         : 'var(--ink-1)',
                     color:
                       form.type === 'REFUND'
-                        ? 'var(--ink-0)'
+                        ? '#ffffff'
                         : 'var(--ink-fg-2)',
                     border: '1px solid var(--ink-3)',
                     cursor: 'pointer',
@@ -485,20 +454,21 @@ export default function RefundsRepairs({ currentUser }) {
                   style={{
                     ...typeScale.control,
                     flex: 1,
-                    minHeight: '38px',
-                    padding: '8px 12px',
+                    minHeight: '32px',
+                    padding: '6px 10px',
+                    fontSize: '0.78rem',
                     borderRadius: '8px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '8px',
+                    gap: '6px',
                     background:
                       form.type === 'REPAIR'
                         ? 'var(--brand-primary)'
                         : 'var(--ink-1)',
                     color:
                       form.type === 'REPAIR'
-                        ? 'var(--ink-0)'
+                        ? '#ffffff'
                         : 'var(--ink-fg-2)',
                     border: '1px solid var(--ink-3)',
                     cursor: 'pointer',
@@ -752,11 +722,12 @@ export default function RefundsRepairs({ currentUser }) {
                   form.type === 'REFUND'
                     ? 'var(--ink-danger)'
                     : 'var(--brand-primary)',
-                fontWeight: 500,
-                fontSize: '0.875rem',
+                fontWeight: 600,
+                fontSize: '0.8rem',
+                padding: '9px 14px',
                 borderRadius: '8px',
                 border: 'none',
-                color: 'var(--ink-0)',
+                color: '#ffffff',
                 cursor: 'pointer',
                 marginTop: '4px',
                 transition: 'opacity 150ms ease, transform 120ms ease',

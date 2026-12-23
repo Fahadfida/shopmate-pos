@@ -52,6 +52,7 @@ export default function App() {
   };
   const [licenseChecked, setLicenseChecked] = useState(false);
   const [isLicensed, setIsLicensed] = useState(false);
+  const [licenseInfo, setLicenseInfo] = useState(null);
 
   useEffect(() => {
     const verifyLicenseOnStartup = async () => {
@@ -60,6 +61,7 @@ export default function App() {
         if (ipc) {
           const res = await ipc.invoke('check-license-status');
           setIsLicensed(res?.active === true);
+          setLicenseInfo(res || null);
         } else {
           setIsLicensed(true);
         }
@@ -115,7 +117,15 @@ export default function App() {
   }
 
   if (!isLicensed) {
-    return <ActivationModal onActivated={() => setIsLicensed(true)} />;
+    return (
+      <ActivationModal
+        trialExpired={licenseInfo?.trialExpired}
+        onActivated={() => {
+          setIsLicensed(true);
+          setLicenseInfo(null);
+        }}
+      />
+    );
   }
 
   if (!currentUser) {
@@ -152,6 +162,7 @@ export default function App() {
         isMobileMenuOpen={isMobileMenuOpen}
         setIsMobileMenuOpen={setIsMobileMenuOpen}
         onLogout={() => setCurrentUser(null)}
+        licenseInfo={licenseInfo}
       />
 
       <main className="shopmate-content">
@@ -187,7 +198,12 @@ export default function App() {
           <MasterLedger currentUser={currentUser} showToast={showToast} />
         )}
         {activeTab === 'settings' && (
-          <Settings currentUser={currentUser} showToast={showToast} />
+          <Settings
+            currentUser={currentUser}
+            showToast={showToast}
+            licenseInfo={licenseInfo}
+            onLicenseActivated={() => setLicenseInfo({ active: true, isTrial: false })}
+          />
         )}
         {activeTab === 'reports' && (
           <Reports currentUser={currentUser} showToast={showToast} />

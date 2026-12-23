@@ -1,11 +1,11 @@
 :root {
-  /* LIGHT THEME DEFAULTS */
-  --bg-card: #ffffff;
-  --bg-hover: #f8fafc;
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* LIGHT THEME DEFAULTS (Soft Neutral Gray) */
+  --bg-card: #f9fafb;
+  --bg-hover: #e8eaed;
+  --text-primary: #1f2937;
+  --text-secondary: #4b5563;
+  --border-color: #cfd4dc;
+  --border-strong: #bcc3ce;
   --brand-primary: #0d5c75;
   --info: #0284c7;
   --danger: #dc2626;

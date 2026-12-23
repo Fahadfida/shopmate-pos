@@ -848,14 +848,15 @@ export default function SupplierLedger({ currentUser, showToast }) {
           >
             No suppliers found.
           </div>
-        ) : (
+        ) : selectedSupplier ? (
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-              gap: '12px',
-              maxHeight: '190px',
-              overflowY: 'auto',
+              display: 'flex',
+              flexDirection: 'row',
+              gap: '8px',
+              overflowX: 'auto',
+              paddingBottom: '4px',
+              flexShrink: 0,
             }}
           >
             {filteredSuppliers.map((supp) => {
@@ -866,105 +867,68 @@ export default function SupplierLedger({ currentUser, showToast }) {
                   key={supp.id}
                   onClick={() => setSelectedSupplier(supp)}
                   style={{
-                    position: 'relative',
-                    textAlign: 'left',
-                    background: selected ? 'var(--ink-1)' : 'var(--ink-0)',
-                    border: '1px solid var(--ink-3)',
-                    borderRadius: '10px',
-                    padding: '12px',
-                    cursor: 'pointer',
-                    display: 'flex',
+                    flexShrink: 0,
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '10px',
-                    fontFamily: 'inherit',
-                    width: '230px',
+                    gap: '8px',
+                    background: selected ? 'var(--brand-primary)' : 'var(--ink-0)',
+                    color: selected ? '#ffffff' : 'var(--ink-fg)',
+                    border: selected ? '1px solid var(--brand-primary)' : '1px solid var(--ink-3)',
+                    borderRadius: '9999px',
+                    padding: '6px 14px',
+                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    fontWeight: selected ? 600 : 500,
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  {selected && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: 10,
-                        bottom: 10,
-                        width: '3px',
-                        borderRadius: '2px',
-                        background: 'var(--brand-primary)',
-                      }}
-                    />
-                  )}
                   {supp.avatar ? (
                     <img
                       src={supp.avatar}
                       alt=""
                       style={{
-                        width: 36,
-                        height: 36,
+                        width: 22,
+                        height: 22,
                         borderRadius: '50%',
                         objectFit: 'cover',
                         flexShrink: 0,
                       }}
                     />
                   ) : (
-                    <div
+                    <span
                       style={{
-                        width: 36,
-                        height: 36,
+                        width: 22,
+                        height: 22,
                         borderRadius: '50%',
-                        background: 'var(--ink-2)',
-                        color: 'var(--ink-fg-2)',
-                        display: 'flex',
+                        background: selected ? 'rgba(255,255,255,0.2)' : 'var(--ink-2)',
+                        color: selected ? '#ffffff' : 'var(--ink-fg-2)',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
+                        fontSize: '0.65rem',
+                        fontWeight: 700,
                         flexShrink: 0,
-                        border: '1px solid var(--ink-3)',
                       }}
                     >
-                      {getInitials(supp.name)}
-                    </div>
+                      {(supp.name || '?').slice(0, 2).toUpperCase()}
+                    </span>
                   )}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: '0.85rem',
-                        fontWeight: 500,
-                        color: 'var(--ink-fg)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {supp.name}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '0.7rem',
-                        color: 'var(--ink-fg-3)',
-                        marginTop: '2px',
-                      }}
-                    >
-                      {supp.company || supp.phone || 'No details'}
-                    </div>
-                    <div
-                      className="monospace tabular"
-                      style={{
-                        fontSize: '0.72rem',
-                        marginTop: '4px',
-                        color: hasPayable
-                          ? 'var(--ink-danger)'
-                          : 'var(--ink-success)',
-                      }}
-                    >
-                      {hasPayable ? `${fmt(supp.balance)}` : 'Account Clear'}
-                    </div>
-                  </div>
+                  <span>{supp.name}</span>
+                  <span
+                    className="monospace tabular"
+                    style={{
+                      fontSize: '0.72rem',
+                      opacity: selected ? 0.9 : 0.75,
+                      color: selected ? '#ffffff' : hasPayable ? 'var(--ink-danger)' : 'var(--ink-success)',
+                    }}
+                  >
+                    Rs. {Math.abs(supp.balance || 0).toLocaleString()}
+                  </span>
                 </button>
               );
             })}
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* MAIN LEDGER AREA */}
@@ -1445,16 +1409,18 @@ export default function SupplierLedger({ currentUser, showToast }) {
                       gridTemplateColumns: ledgerGridTemplate,
                       gap: '12px',
                       alignItems: 'center',
-                      padding: '11px 14px',
+                      padding: '9px 12px',
                       fontSize: '0.8rem',
-                      borderRadius: '8px',
-                      border: isHovered
-                        ? '1px solid var(--brand-primary)'
-                        : '1px solid var(--ink-3)',
+                      borderRadius: 0,
+                      borderTop: 'none',
+                      borderRight: 'none',
+                      borderBottom: '1px solid var(--ink-3)',
+                      borderLeft: isHovered
+                        ? '3px solid var(--brand-primary)'
+                        : '3px solid transparent',
                       cursor: 'pointer',
-                      background: isHovered ? 'var(--ink-2)' : 'var(--ink-1)',
-                      transition: 'all 0.14s ease',
-                      transform: isHovered ? 'translateY(-1px)' : 'none',
+                      background: isHovered ? 'var(--ink-1)' : 'transparent',
+                      transition: 'background-color 120ms ease',
                     }}
                   >
                     {/* Date */}
@@ -1623,23 +1589,127 @@ export default function SupplierLedger({ currentUser, showToast }) {
           <div
             style={{
               flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
+              overflowY: 'auto',
               background: 'var(--ink-0)',
               borderRadius: '12px',
               border: '1px solid var(--ink-3)',
-              color: 'var(--ink-fg-3)',
-              gap: '8px',
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
             }}
           >
-            <TruckIcon />
-            <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>
-              Select a supplier
+            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--ink-fg-2)' }}>
+              Suppliers ({filteredSuppliers.length}) — Click a card to open payable statement
             </div>
-            <div style={{ fontSize: '0.75rem' }}>
-              Choose a vendor above to view their payable statement.
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
+                gap: '12px',
+                alignContent: 'start',
+              }}
+            >
+              {filteredSuppliers.map((supp) => {
+                const hasPayable = supp.balance > 0;
+                return (
+                  <button
+                    key={supp.id}
+                    onClick={() => setSelectedSupplier(supp)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      padding: '14px',
+                      borderRadius: '10px',
+                      background: 'var(--ink-1)',
+                      border: '1px solid var(--ink-3)',
+                      color: 'var(--ink-fg)',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      {supp.avatar ? (
+                        <img
+                          src={supp.avatar}
+                          alt=""
+                          style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+                        />
+                      ) : (
+                        <span
+                          style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: '50%',
+                            background: 'var(--ink-2)',
+                            color: 'var(--ink-fg-2)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {(supp.name || '?').slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: '0.86rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {supp.name}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--ink-fg-3)', marginTop: '2px' }}>
+                          {supp.phone || 'No phone'}
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
+                        paddingTop: '10px',
+                        borderTop: '1px solid var(--ink-3)',
+                        fontSize: '0.74rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ color: 'var(--ink-fg-3)' }}>Total Billed</span>
+                        <span className="monospace tabular" style={{ fontWeight: 600, color: 'var(--ink-fg)' }}>
+                          {fmt(supp.total_billed || 0)}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ color: 'var(--ink-fg-3)' }}>Total Paid</span>
+                        <span className="monospace tabular" style={{ fontWeight: 600, color: 'var(--ink-success)' }}>
+                          {fmt(supp.total_paid || 0)}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          paddingTop: '4px',
+                          borderTop: '1px dashed var(--ink-3)',
+                        }}
+                      >
+                        <span style={{ color: 'var(--ink-fg-2)', fontWeight: 600 }}>Payable</span>
+                        <span
+                          className="monospace tabular"
+                          style={{
+                            fontWeight: 700,
+                            color: hasPayable ? 'var(--ink-danger)' : 'var(--ink-success)',
+                          }}
+                        >
+                          {hasPayable ? fmt(supp.balance) : 'Clear'}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )

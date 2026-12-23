@@ -23,9 +23,9 @@ function createWindow() {
     minHeight: 600,
     title: 'ShopMate POS',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'), // 👈 ADD THIS
-      contextIsolation: true, // 👈 CHANGE TO TRUE
-      nodeIntegration: false, // 👈 CHANGE TO FALSE
+      preload: path.join(__dirname, 'preload.cjs'), // ðŸ‘ˆ ADD THIS
+      contextIsolation: true, // ðŸ‘ˆ CHANGE TO TRUE
+      nodeIntegration: false, // ðŸ‘ˆ CHANGE TO FALSE
       sandbox: false, // Keep false for now if better-sqlite3 acts up
     },
     autoHideMenuBar: true,
@@ -52,14 +52,14 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-// 🔒 Load the public key safely from disk (Place 'public_key.pem' in your app/project root)
+// ðŸ”’ Load the public key safely from disk (Place 'public_key.pem' in your app/project root)
 let PUBLIC_KEY = '';
 try {
   const keyPath = path.join(app.getAppPath(), 'public_key.pem');
   PUBLIC_KEY = fs.readFileSync(keyPath, 'utf8');
 } catch (err) {
   console.error(
-    "❌ Critical Error: 'public_key.pem' not found in app path!",
+    "âŒ Critical Error: 'public_key.pem' not found in app path!",
     err.message,
   );
 }
@@ -138,7 +138,45 @@ ipcMain.handle('check-license-status', () => {
     const row = db
       .prepare('SELECT value FROM settings WHERE key = ?')
       .get('shopmate_license');
-    if (!row) return { active: false, error: 'No license found.' };
+    if (!row) {
+      // No paid license found â€” check or initialize 7-day free trial
+      const TRIAL_DAYS = 7;
+      const MS_PER_DAY = 24 * 60 * 60 * 1000;
+      let trialRow = db
+        .prepare('SELECT value FROM settings WHERE key = ?')
+        .get('shopmate_trial_start');
+
+      if (!trialRow) {
+        const nowIso = new Date().toISOString();
+        db.prepare(
+          'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
+        ).run('shopmate_trial_start', nowIso);
+        trialRow = { value: nowIso };
+      }
+
+      const startMs = new Date(trialRow.value).getTime();
+      const elapsedMs = Date.now() - startMs;
+      const trialDurationMs = TRIAL_DAYS * MS_PER_DAY;
+
+      if (!Number.isNaN(startMs) && elapsedMs >= 0 && elapsedMs < trialDurationMs) {
+        const daysRemaining = Math.max(
+          1,
+          Math.ceil((trialDurationMs - elapsedMs) / MS_PER_DAY),
+        );
+        return {
+          active: true,
+          isTrial: true,
+          daysRemaining,
+          trialEndsAt: new Date(startMs + trialDurationMs).toISOString(),
+        };
+      }
+
+      return {
+        active: false,
+        trialExpired: true,
+        error: 'Your 7-day free trial has expired.',
+      };
+    }
 
     // Run the same validation check silently on startup
     const [payloadBase64, signature] = row.value.split('.');
@@ -199,7 +237,7 @@ ipcMain.handle('get-dashboard-stats', () => {
     const localDate = now.toLocaleDateString('en-CA'); // Local YYYY-MM-DD
     const currentMonth = localDate.substring(0, 7);
 
-    // 🛡️ Fix: Use date(date, 'localtime') to match local calendar dates accurately
+    // ðŸ›¡ï¸ Fix: Use date(date, 'localtime') to match local calendar dates accurately
     const dailySales = db
       .prepare(
         `SELECT COALESCE(SUM(total_amount), 0) as total, COUNT(*) as count 
@@ -406,12 +444,16 @@ ipcMain.handle(
 );
 // 3. INVENTORY & ITEMS MASTER
 ipcMain.handle('get-items', (event, showAll = true) => {
+  const baseQuery = `
+    SELECT i.*, COALESCE((SELECT SUM(sl.qty) FROM sale_lines sl WHERE sl.item_id = i.id), 0) AS total_sold
+    FROM items i
+  `;
   if (showAll) {
-    return db.prepare('SELECT * FROM items ORDER BY id DESC').all();
+    return db.prepare(`${baseQuery} ORDER BY i.id DESC`).all();
   }
   return db
     .prepare(
-      'SELECT * FROM items WHERE is_active = 1 OR is_active IS NULL ORDER BY id DESC',
+      `${baseQuery} WHERE i.is_active = 1 OR i.is_active IS NULL ORDER BY i.id DESC`,
     )
     .all();
 });
@@ -630,7 +672,7 @@ ipcMain.handle('print-receipt', async (event, htmlContent) => {
         </head>
         <body>
           ${htmlContent}
-          <!-- 🛑 REMOVED the <script> tag here to prevent double printing -->
+          <!-- ðŸ›‘ REMOVED the <script> tag here to prevent double printing -->
         </body>
       </html>
     `;
@@ -697,7 +739,17 @@ ipcMain.handle('export-ledger-pdf', async (event, htmlContent) => {
 });
 // 5. CUSTOMER KHATA & PAYMENTS
 ipcMain.handle('get-customers', () =>
-  db.prepare('SELECT * FROM customers ORDER BY id DESC').all(),
+  db
+    .prepare(
+      `
+      SELECT c.*,
+        COALESCE((SELECT SUM(cl.debit) FROM customer_ledger cl WHERE cl.customer_id = c.id), 0) AS total_billed,
+        COALESCE((SELECT SUM(cl.credit) FROM customer_ledger cl WHERE cl.customer_id = c.id), 0) AS total_paid
+      FROM customers c
+      ORDER BY c.id DESC
+    `,
+    )
+    .all(),
 );
 
 ipcMain.handle('add-customer', (event, { name, phone, credit_limit }) => {
@@ -970,12 +1022,18 @@ ipcMain.handle('delete-expense', (event, { expenseId, currentUser }) => {
 
 // 1. Get Suppliers (Supports filter for active/archived)
 ipcMain.handle('get-suppliers', (event, showAll = true) => {
+  const baseQuery = `
+    SELECT s.*,
+      COALESCE((SELECT SUM(sl.debit) FROM supplier_ledger sl WHERE sl.supplier_id = s.id), 0) AS total_billed,
+      COALESCE((SELECT SUM(sl.credit) FROM supplier_ledger sl WHERE sl.supplier_id = s.id), 0) AS total_paid
+    FROM suppliers s
+  `;
   if (showAll) {
-    return db.prepare('SELECT * FROM suppliers ORDER BY id DESC').all();
+    return db.prepare(`${baseQuery} ORDER BY s.id DESC`).all();
   }
   return db
     .prepare(
-      'SELECT * FROM suppliers WHERE is_active = 1 OR is_active IS NULL ORDER BY id DESC',
+      `${baseQuery} WHERE s.is_active = 1 OR s.is_active IS NULL ORDER BY s.id DESC`,
     )
     .all();
 });
@@ -1495,7 +1553,7 @@ ipcMain.handle(
     }
   },
 );
-// 📄 PROFESSIONAL CORPORATE A4 PDF STATEMENT EXPORT
+// ðŸ“„ PROFESSIONAL CORPORATE A4 PDF STATEMENT EXPORT
 const handleExportA4PDF = async () => {
   const ipc = getIpc();
   if (ipc && selectedCustomer) {
@@ -1584,7 +1642,7 @@ const handleExportA4PDF = async () => {
     const res = await ipc.invoke('export-ledger-pdf', html);
     if (res.success && !res.canceled) {
       alert(
-        `✅ Corporate A4 Customer statement exported successfully:\n${res.filePath}`,
+        `âœ… Corporate A4 Customer statement exported successfully:\n${res.filePath}`,
       );
     } else if (!res.canceled) {
       alert(`PDF Export failed: ${res.error}`);
@@ -1609,7 +1667,7 @@ ipcMain.handle(
         };
       }
 
-      // 🛠️ FIX: Change 'password = ?' to 'pin = ?' to match your SQLite schema
+      // ðŸ› ï¸ FIX: Change 'password = ?' to 'pin = ?' to match your SQLite schema
       const stmt = db.prepare('UPDATE users SET pin = ? WHERE id = ?');
       const result = stmt.run(newPassword, userId);
 
@@ -1623,7 +1681,7 @@ ipcMain.handle(
     }
   },
 );
-// 🛡️ Update Ledger Entry (Safely updates date and notes, protects the amount)
+// ðŸ›¡ï¸ Update Ledger Entry (Safely updates date and notes, protects the amount)
 ipcMain.handle(
   'update-ledger-entry',
   (event, { ledgerId, newDate, newNotes, currentUser }) => {
@@ -1631,7 +1689,7 @@ ipcMain.handle(
       if (currentUser?.role !== 'ADMIN')
         throw new Error('Only Admins can edit ledger records.');
 
-      // 👈 Changed 'date' to 'created_at'
+      // ðŸ‘ˆ Changed 'date' to 'created_at'
       db.prepare(
         `
       UPDATE customer_ledger 
@@ -1775,7 +1833,7 @@ ipcMain.handle('get-financial-ledger', (event, filters = {}) => {
       WHERE 1=1
     `;
 
-    // ── CONSIGNMENT QUERIES ──
+    // â”€â”€ CONSIGNMENT QUERIES â”€â”€
     let consignmentQuery = `
       SELECT 
         'SALE' as type,
@@ -1804,7 +1862,7 @@ ipcMain.handle('get-financial-ledger', (event, filters = {}) => {
         cp.id as id,
         cp.date as date,
         'Partner Payout' as item_name,
-        '—' as sku,
+        'â€”' as sku,
         cp.owner_name as party,
         0 as qty,
         cp.amount_paid as amount,
@@ -1897,7 +1955,7 @@ ipcMain.handle('get-financial-ledger', (event, filters = {}) => {
       sortFn,
     );
 
-    // ── SUMMARY CALCULATIONS ──
+    // â”€â”€ SUMMARY CALCULATIONS â”€â”€
     const grossSales = db
       .prepare('SELECT COALESCE(SUM(total_amount), 0) as total FROM sales')
       .get().total;
@@ -1971,7 +2029,7 @@ ipcMain.handle(
 
       const transaction = db.transaction(() => {
         if (isSupplier) {
-          // 🚚 SUPPLIER LOGIC (Uses 'date')
+          // ðŸšš SUPPLIER LOGIC (Uses 'date')
 
           // 1. Check if it's a GRN purchase
           const purchaseEntry = db
@@ -2013,7 +2071,7 @@ ipcMain.handle(
             customerId,
           );
         } else {
-          // 👥 CUSTOMER LOGIC (Uses 'created_at')
+          // ðŸ‘¥ CUSTOMER LOGIC (Uses 'created_at')
 
           const record = db
             .prepare('SELECT debit, credit FROM customer_ledger WHERE id = ?')
@@ -2052,7 +2110,7 @@ ipcMain.handle(
   },
 );
 
-// 📡 MANUAL UPDATE CHECKER
+// ðŸ“¡ MANUAL UPDATE CHECKER
 ipcMain.handle('check-for-updates', async () => {
   try {
     if (process.env.NODE_ENV === 'development' || !app.isPackaged) {
@@ -2083,7 +2141,7 @@ ipcMain.handle('check-for-updates', async () => {
   }
 });
 
-// 📥 TRIGGER MANUAL DOWNLOAD
+// ðŸ“¥ TRIGGER MANUAL DOWNLOAD
 ipcMain.handle('download-update', async () => {
   try {
     if (process.env.NODE_ENV === 'development' || !app.isPackaged) {
@@ -2099,7 +2157,7 @@ ipcMain.handle('download-update', async () => {
   }
 });
 
-// 🚀 INSTALL DOWNLOADED UPDATE & RESTART
+// ðŸš€ INSTALL DOWNLOADED UPDATE & RESTART
 ipcMain.handle('install-update', () => {
   try {
     if (process.env.NODE_ENV === 'development' || !app.isPackaged) {
@@ -2144,7 +2202,7 @@ autoUpdater.on('error', (err) => {
     );
   }
 });
-// REPORTS SUMMARY — one round-trip for the Reports page
+// REPORTS SUMMARY â€” one round-trip for the Reports page
 ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
   try {
     const hasRange = Boolean(startDate && endDate); // strictly require both
@@ -2207,7 +2265,7 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
     const refundsRow = runQuery(refundsSql, rangeParams);
 
     // --- EXPENSES ---
-    const expensesSql = `SELECT COALESCE(SUM(amount), 0) AS total FROM business_expenses ${whereClause}`;
+    const expensesSql = `SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count FROM business_expenses ${whereClause}`;
     const expensesRow = runQuery(expensesSql, rangeParams);
 
     const prevExpensesSql = `SELECT COALESCE(SUM(amount), 0) AS total FROM business_expenses ${prevWhereClause}`;
@@ -2216,6 +2274,21 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
     // --- PURCHASES ---
     const purchasesSql = `SELECT COALESCE(SUM(qty_received * unit_cost), 0) AS total FROM purchase_lines ${whereClause}`;
     const purchasesRow = runQuery(purchasesSql, rangeParams);
+
+    // --- CONSIGNMENT / COMMISSION INCOME ---
+    let commSql = `
+      SELECT COALESCE(SUM((sl.qty * sl.price) * (COALESCE(i.commission_rate, 0) / 100.0)), 0) AS commission
+      FROM sale_lines sl
+      JOIN sales s ON s.id = sl.sale_id
+      JOIN items i ON i.id = sl.item_id
+      WHERE i.is_consignment = 1
+    `;
+    const commParams = hasRange ? [startDate, endDate] : [];
+    if (hasRange) {
+      commSql += ` AND date(s.date, 'localtime') BETWEEN date(?) AND date(?)`;
+    }
+    const commRow = db.prepare(commSql).get(...commParams);
+    const commission = commRow?.commission || 0;
 
     // --- STOCK (Static, no date filter) ---
     const stockRow = db
@@ -2227,7 +2300,7 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
         COALESCE(SUM(stock_qty * avg_cost), 0) AS stock_value,
         COUNT(*) AS total_skus
       FROM items
-      WHERE is_active = 1
+      WHERE is_active = 1 OR is_active IS NULL
     `,
       )
       .get();
@@ -2235,12 +2308,12 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
     // --- BALANCES (Static) ---
     const supplierRow = db
       .prepare(
-        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS payables FROM suppliers WHERE is_active = 1`,
+        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS payables FROM suppliers WHERE is_active = 1 OR is_active IS NULL`,
       )
       .get();
     const customerRow = db
       .prepare(
-        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS receivables FROM customers WHERE is_active = 1`,
+        `SELECT COALESCE(SUM(CASE WHEN balance > 0 THEN balance END), 0) AS receivables FROM customers WHERE is_active = 1 OR is_active IS NULL`,
       )
       .get();
 
@@ -2267,7 +2340,7 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
         : db.prepare(topItemSql).get();
 
     const cashIn = salesRow.cash;
-    const netCash = cashIn - refundsRow.refunds - expensesRow.total;
+    const netCash = cashIn + commission - refundsRow.refunds - expensesRow.total;
 
     return {
       success: true,
@@ -2287,10 +2360,15 @@ ipcMain.handle('get-reports-summary', (_event, { startDate, endDate } = {}) => {
       },
       cashIn,
       netCash,
+      commission,
       refunds: refundsRow.refunds,
       repairs: refundsRow.repairs,
       repairsPending: refundsRow.repairs_pending,
-      expenses: { total: expensesRow.total, prevTotal: prevExpensesRow.total },
+      expenses: {
+        total: expensesRow.total,
+        count: expensesRow.count || 0,
+        prevTotal: prevExpensesRow.total,
+      },
       purchases: purchasesRow.total,
       stock: {
         lowStock: stockRow.low_stock,
@@ -2354,9 +2432,10 @@ ipcMain.handle('get-consignment-data', () => {
     const items = db
       .prepare(
         `
-      SELECT * FROM items 
-      WHERE is_consignment = 1 AND is_active = 1
-      ORDER BY id DESC
+      SELECT i.*, COALESCE((SELECT SUM(sl.qty) FROM sale_lines sl WHERE sl.item_id = i.id), 0) AS total_sold
+      FROM items i
+      WHERE i.is_consignment = 1 AND i.is_active = 1
+      ORDER BY i.id DESC
     `,
       )
       .all();
@@ -2496,4 +2575,9 @@ ipcMain.handle('delete-consignment-item', (event, { id, currentUser }) => {
   } catch (err) {
     return { success: false, error: err.message };
   }
+});
+
+
+ipcMain.handle('get-app-version', () => {
+  return app.getVersion();
 });

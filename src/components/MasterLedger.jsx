@@ -974,17 +974,17 @@ export default function MasterLedger({ currentUser }) {
                     gap: '12px',
                     fontSize: '0.78rem',
                     alignItems: 'center',
-                    background: isHovered
-                      ? 'var(--ink-2, var(--ink-0))'
-                      : 'var(--ink-1)',
-                    padding: '11px 14px',
-                    borderRadius: '8px',
-                    border: isHovered
-                      ? '1px solid var(--brand-primary)'
-                      : '1px solid var(--ink-3)',
+                    background: isHovered ? 'var(--ink-1)' : 'transparent',
+                    padding: '9px 12px',
+                    borderRadius: 0,
+                    borderTop: 'none',
+                    borderRight: 'none',
+                    borderBottom: '1px solid var(--ink-3)',
+                    borderLeft: isHovered
+                      ? '3px solid var(--brand-primary)'
+                      : '3px solid transparent',
                     cursor: 'pointer',
-                    transition: 'all 0.14s ease',
-                    transform: isHovered ? 'translateY(-1px)' : 'none',
+                    transition: 'background-color 120ms ease',
                   }}
                 >
                   {/* Timestamp & Operator */}

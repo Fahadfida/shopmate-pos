@@ -16,15 +16,15 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  /* Surfaces & Ink */
-  --ink-0: #ffffff;
-  --ink-1: #faf9f6;
-  --ink-2: #f4f2ec;
-  --ink-3: #e7e4db;
-  --ink-4: #d6d2c6;
-  --ink-fg: #1c1b17;
-  --ink-fg-2: #5c5a52;
-  --ink-fg-3: #8a877c;
+  /* Surfaces & Ink (Soft Neutral Gray — eye-friendly) */
+  --ink-0: #f9fafb;
+  --ink-1: #e8eaed;
+  --ink-2: #dfe2e7;
+  --ink-3: #cfd4dc;
+  --ink-4: #bcc3ce;
+  --ink-fg: #1f2937;
+  --ink-fg-2: #4b5563;
+  --ink-fg-3: #6b7280;
 
   /* Semantic Ink Tokens */
   --ink-success: #3f7a52;
